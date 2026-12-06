@@ -1,0 +1,44 @@
+﻿@layer components {
+    .site-header { display:flex; align-items:center; justify-content:flex-start; gap:1rem; min-height:76px; padding:1rem clamp(1rem,5vw,5rem); border-bottom:1px solid var(--line); background:var(--page); }
+    .brand { display:flex; align-items:center; gap:.8rem; font-weight:750; color:var(--heading); font-family:var(--heading-font); font-size:1.05rem; }
+    .brand-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:14px; background:var(--heading); color:var(--brand-background); font-size:.86rem; letter-spacing:.05em; }
+    .brand small { display:block; color:var(--muted); font-family:var(--body-font); font-size:.72rem; font-weight:500; }
+    nav { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; font-size:.82rem; }
+    .container { max-width:1240px; margin:0 auto; padding:3.5rem 1.5rem; min-height:75vh; }
+    .eyebrow { color:var(--accent-strong); font-size:.72rem; letter-spacing:.17em; font-weight:750; margin:0 0 1rem; }
+    .lead { font-size:1.06rem; color:var(--muted); max-width:40rem; }
+    .muted { color:var(--muted); }
+    .small { font-size:.8rem; }
+    .badge { display:inline-flex; align-items:center; background:var(--badge-bg); border:1px solid var(--line); border-radius:999px; padding:.35rem .8rem; font-size:.75rem; color:var(--heading); font-weight:600; }
+    .panel { min-width:0; background:var(--surface); padding:2rem; border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); }
+    .panel .badge { margin-bottom:1rem; }
+    .narrow { max-width:580px; }
+    .button { display:inline-block; border:1px solid transparent; border-radius:10px; padding:.75rem 1.2rem; font-weight:650; font-size:.9rem; color:var(--brand-background); background:var(--accent); text-align:center; transition:background .2s ease,transform .2s ease; }
+    .button:hover { background:var(--accent-strong); transform:translateY(-1px); }
+    .button-quiet { background:var(--surface-soft); color:var(--heading); }
+    .button-quiet:hover { background:var(--accent-soft); }
+    .button-full { width:100%; margin:.5rem 0 1rem; }
+    .login-layout { display:grid; grid-template-columns:1.1fr 1fr; align-items:center; gap:5rem; max-width:1000px; margin:2rem auto; }
+    .login-intro h1 { font-size:clamp(2.5rem,4.5vw,4.2rem); }
+    .login-intro .badge { margin-top:1.5rem; }
+    .login-panel { padding:2.5rem; }
+    .login-panel form { margin-top:1.8rem; }
+    .dashboard-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.8rem; }
+    .notice { background:var(--accent-soft); border:1px solid var(--line); color:var(--heading); padding:1rem 1.2rem; border-radius:12px; margin-bottom:1.8rem; font-size:.9rem; }
+    .module-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.1rem; }
+    .module-card { display:flex; min-width:0; flex-direction:column; overflow-wrap:anywhere; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:1.6rem; color:var(--text); transition:border-color .2s,transform .2s,background-color .2s; }
+    .module-card:hover { border-color:var(--accent); background:var(--surface-soft); transform:translateY(-2px); }
+    .module-status { color:var(--muted); font-size:.62rem; font-weight:700; letter-spacing:.1em; margin-bottom:1rem; }
+    .module-card p { color:var(--muted); font-size:.88rem; flex:1; }
+    .card-link { color:var(--accent-strong); font-size:.8rem; font-weight:700; margin-top:.7rem; }
+    .back-link { display:inline-block; margin-bottom:2rem; font-size:.85rem; }
+    .error { color:var(--brand-secondary); background:color-mix(in srgb, var(--brand-secondary) 9%, transparent); padding:.8rem; border-radius:8px; font-size:.85rem; }
+    .site-footer { text-align:center; color:var(--muted); padding:1.5rem; font-size:.72rem; }
+    .skip-link { position:absolute; top:-80px; left:1rem; background:var(--surface); color:var(--heading); border:1px solid var(--line); border-radius:10px; padding:1rem; z-index:40; }
+    .skip-link:focus { top:1rem; }
+    .site-header nav { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; font-size:.82rem; }
+    .site-header nav a { color:var(--muted); }
+    .site-header nav a:hover { color:var(--accent-strong); }
+}
+
+

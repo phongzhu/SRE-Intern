@@ -1,0 +1,115 @@
+# eTap SRE Intern Portal
+
+An Ubuntu-friendly Django starter for the SRE Intern Portal proposal. This repository provides a working project foundation. The complete six-module system is still to be developed.
+
+## What works now
+
+- Custom user model created before the first migration, with separate middle name and suffix fields.
+- Session login, POST logout, password change, protected dashboard, and portal-native user management.
+- Admin and Intern roles, with server-side checks on User Management and Audit Trail. `/admin/` opens the portal UI; advanced Django administration is available at `/technical-admin/`.
+- Feature folders for accounts, resources, reporting, sandbox, audit, and notifications.
+- Docker Compose with PostgreSQL 18, Django, Nginx, persistent database/media storage, and local-only port 8080.
+- Tailwind CSS, locally served HTMX and Chart.js, and installed WeasyPrint/Matplotlib libraries.
+- Access tests, a PDF installation check, and a GitHub Actions workflow for the complete local stack.
+
+## First run on Ubuntu
+
+Install Git, Python 3, Docker Engine, and the Docker Compose plugin. Follow [Docker's official Ubuntu installation guide](https://docs.docker.com/engine/install/ubuntu/). If Docker is already installed, verify it first instead of reinstalling it:
+
+```bash
+git --version
+python3 --version
+docker --version
+docker compose version
+docker info
+```
+
+If `docker info` fails with a permission error, follow the [official Linux post-install guide](https://docs.docker.com/engine/install/linux-postinstall/) or ask your workstation administrator to configure Docker access. Membership in the Docker group gives root-level access. Do not change the socket to world-writable.
+
+Clone this repository using its actual GitHub URL. Replace `YOUR-OWNER` with the repository owner:
+
+```bash
+mkdir -p ~/Projects
+cd ~/Projects
+git clone https://github.com/YOUR-OWNER/sre-intern-portal.git
+cd sre-intern-portal
+bash scripts/start.sh
+bash scripts/manage.sh createsuperuser
+```
+
+Open [http://localhost:8080](http://localhost:8080) and sign in using the username/password you just created. The password prompt does not display characters while you type. No default account or password is included.
+
+The start script creates a private `.env` with unique local credentials, builds Python and frontend dependencies, starts PostgreSQL, applies committed migrations, creates role groups, collects static assets, and starts Django with Nginx. The first build needs internet access. Python, Node, PostgreSQL, and Nginx do not need separate host installations when you use this Docker setup. Only the system Python 3 used for `.env` generation is needed on the host.
+
+## Daily commands
+
+Run these commands inside the project folder:
+
+```bash
+# Start after a reboot, or rebuild after pulling changes.
+bash scripts/start.sh
+
+# Check application status and logs.
+docker compose -f compose.yaml -f compose.dev.yaml ps
+docker compose -f compose.yaml -f compose.dev.yaml logs --tail=100 app nginx
+
+# Run Django commands inside the running app.
+bash scripts/manage.sh check
+bash scripts/manage.sh makemigrations
+bash scripts/manage.sh migrate
+bash scripts/manage.sh check_pdf
+
+# Run access tests and installation checks.
+bash scripts/test.sh
+
+# Stop services while preserving database and uploaded files.
+bash scripts/stop.sh
+```
+
+Python and template changes reload through the development mount. After changing CSS, vendor packages, or dependencies, run `bash scripts/start.sh` to rebuild and recollect static files.
+
+## Get updates from GitHub
+
+Start with a clean working tree. Commit your changes on a feature branch first if needed:
+
+```bash
+git status
+git pull --ff-only
+bash scripts/start.sh
+```
+
+Use `git clone` once to get the repository. Use `git pull` inside the existing project folder to get later updates. Pulling source code does not copy another developer's `.env`, database, or uploaded files.
+
+## Folder responsibilities
+
+| Path | Responsibility |
+| --- | --- |
+| `backend/config/` | Root URLs, WSGI/ASGI, local and production settings |
+| `backend/apps/accounts/` | Identity, login/logout, profiles; future batches and enrollments |
+| `backend/apps/resources/` | Future guides, links, publication and protected downloads |
+| `backend/apps/reporting/` | Future observations, weekly reports, reviews, charts and PDF output |
+| `backend/apps/sandbox/` | Future environment descriptions, assignments and manual status |
+| `backend/apps/audit/` | Future selected event recording and administrative event views |
+| `backend/apps/notifications/` | Future recipient messages and queued email delivery |
+| `backend/apps/common/` | Shared dashboard, health check and basic role helper |
+| `frontend/templates/` | Shared layout, dashboard and reusable components |
+| `frontend/styles/` | Tailwind source and shared styling |
+| `frontend/static/` | Images plus generated CSS and local vendor assets |
+| `infrastructure/` | App Dockerfile and local Nginx configuration |
+| `scripts/` | Local setup, Django commands and asset build helpers |
+| `docs/` | Ubuntu setup, GitHub publishing and implementation notes |
+| `backend/tests/integration/` | Cross-feature access checks |
+
+Each feature separates `models/`, `forms/`, `views/`, `services/`, `selectors/`, `templates/`, `migrations/`, and `tests/`. Use models for stored data, forms for validation, views for request handling, services for transactions/workflows, selectors for authorized read queries, and permissions for role/ownership/assignment rules.
+
+## Scope and local configuration
+
+Feature pages are clearly marked as ready for development. They do not create observations, reports, resources, assignments, notifications, or audit entries. Verified email onboarding, password recovery, login throttling, batch/enrollment models, record-level rules, PDF report workflows, scheduled delivery, and backup/restore procedures remain on the implementation list.
+
+Local development uses HTTP on `127.0.0.1:8080` and console email. The company VPN, Mailcow, EC2, EBS and production TLS are not needed for this laptop setup. They belong to the future company deployment. See [the production notes](docs/PRODUCTION_CHECKLIST.md) before using this project beyond local development.
+
+PostgreSQL and app ports are not published to the host. Database and media use named volumes. Stop commands keep them. Do not use `docker compose down --volumes` unless you intend to delete your local data. Changing `POSTGRES_PASSWORD` in `.env` after initialization does not change the existing database user's password.
+
+Top-level dependencies are in `requirements.txt`; the Docker build installs exact resolved versions from `requirements.lock`. Frontend packages use `package-lock.json` and `npm ci`. Runtime base-image tags track their stated release lines and should be pinned to approved digests before deployment.
+
+See [Ubuntu setup](docs/UBUNTU_SETUP.md), [GitHub publishing](docs/GITHUB_SETUP.md), [implementation order](docs/IMPLEMENTATION.md), and [verification results](docs/VERIFICATION.md).

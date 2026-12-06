@@ -1,0 +1,66 @@
+name: sre-intern-portal
+
+services:
+  db:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Run python3 scripts/create_local_env.py first}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+    image: sre-intern-portal:local
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    volumes:
+      - static_files:/app/var/static
+      - media_files:/app/var/media
+    networks: [web, database]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    init: true
+
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:${PORTAL_PORT:-8080}:80"
+    volumes:
+      - ./infrastructure/nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_files:/srv/static:ro
+    networks: [web]
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  web:
+  database:
+    internal: true
+
+volumes:
+  postgres_data:
+  static_files:
+  media_files:

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}User Management | SRE Intern Portal{% endblock %}
+{% block content %}
+<section class="accounts-summary" aria-label="Account summary">
+    <article class="accounts-stat panel"><span class="accounts-stat-mark">{{ total_users }}</span><div><strong>Accounts</strong><small>Matching your search</small></div></article>
+    <article class="accounts-stat panel"><span class="accounts-stat-mark">{{ active_users }}</span><div><strong>Active accounts</strong><small>Can sign in to the portal</small></div></article>
+    <article class="accounts-stat panel"><span class="accounts-stat-mark">{{ role_groups|length }}</span><div><strong>Portal roles</strong><small>Groups available for assignment</small></div></article>
+</section>
+
+<section class="accounts-directory panel" aria-labelledby="accounts-directory-title">
+    <div class="accounts-directory-heading">
+        <div><h2 id="accounts-directory-title">Accounts</h2><p class="muted">Search by name, username, or email address.</p></div>
+        <form class="accounts-search" method="get" role="search">
+            <label class="visually-hidden" for="account-search">Search accounts</label>
+            <input id="account-search" type="search" name="q" value="{{ query }}" placeholder="Search accounts">
+            <button class="button button-quiet" type="submit">Search</button>
+            <a class="button accounts-add-account" href="{% url 'accounts:create_user' %}">Add account</a>
+            {% if query %}<a class="accounts-clear-search" href="{% url 'accounts:home' %}">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    {% if users %}
+    <div class="accounts-table-wrap">
+        <table class="accounts-table">
+            <thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+                {% for managed_user in users %}
+                <tr>
+                    <td><strong>{{ managed_user.get_full_name|default:managed_user.username }}</strong><small>{{ managed_user.email }}</small></td>
+                    <td>{{ managed_user.username }}</td>
+                    <td><div class="accounts-roles">{% for group in managed_user.groups.all %}<span class="accounts-role">{{ group.name }}</span>{% empty %}<span class="muted">No role assigned</span>{% endfor %}</div></td>
+                    <td><span class="accounts-status {% if managed_user.is_active %}is-active{% else %}is-inactive{% endif %}">{{ managed_user.is_active|yesno:"Active,Inactive" }}</span></td>
+                    <td><a class="accounts-edit-link" href="{% url 'accounts:edit_user' managed_user.pk %}">Edit<span class="visually-hidden"> {{ managed_user.username }}</span></a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="accounts-empty"><strong>No accounts found</strong><p>Try another search or create a new portal account.</p></div>
+    {% endif %}
+
+    {% if users.has_other_pages %}
+    <nav class="accounts-pagination" aria-label="Account pages">
+        {% if users.has_previous %}<a href="?q={{ query|urlencode }}&amp;page={{ users.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ users.number }} of {{ users.paginator.num_pages }}</span>
+        {% if users.has_next %}<a href="?q={{ query|urlencode }}&amp;page={{ users.next_page_number }}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}

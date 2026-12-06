@@ -1,0 +1,7 @@
+@layer components {
+    .has-sidebar .site-header { position:sticky; top:0; z-index:30; display:flex; width:100%; min-height:70px; height:70px; align-items:center; justify-content:flex-start; margin:0; padding:0 clamp(1rem,2vw,2rem); border-bottom:1px solid var(--line); background:var(--surface); box-shadow:0 3px 14px color-mix(in srgb,var(--heading) 5%,transparent); }
+    .has-sidebar .brand { flex:none; gap:.7rem; font-size:1rem; }
+    .has-sidebar .brand-icon { width:42px; height:42px; border-radius:13px; background:var(--accent); box-shadow:0 5px 13px color-mix(in srgb,var(--accent) 20%,transparent); }
+    .brand-copy { line-height:1.2; }
+    .workspace-dot,.announcement-status { display:block; flex:none; width:7px; height:7px; border-radius:50%; background:var(--brand-secondary); box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-secondary) 12%,transparent); }
+}

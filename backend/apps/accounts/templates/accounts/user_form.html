@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | User Management{% endblock %}
+{% block content %}
+<header class="accounts-heading">
+    <div>
+        <p class="eyebrow">USER MANAGEMENT</p>
+        <h1>{{ page_title }}</h1>
+        <p class="lead">Account details and portal access are managed here.</p>
+    </div>
+</header>
+
+<form class="account-edit-form panel" method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="notice notice-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="account-form-fields">
+        {% for field in form %}
+            {% if field.name != 'groups' and field.name != 'is_active' %}
+            <div class="account-form-field {% if field.errors %}has-error{% endif %}">
+                {{ field.label_tag }}{{ field }}
+                {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+                {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if form.groups %}
+    <fieldset class="account-role-fieldset">
+        <legend>{{ form.groups.label }}</legend>
+        <p class="helptext">{{ form.groups.help_text }}</p>
+        <div class="account-role-options">{{ form.groups }}</div>
+        {% for error in form.groups.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    </fieldset>
+    {% endif %}
+
+    {% if managed_user %}
+    <label class="account-active-option" for="id_is_active">
+        {{ form.is_active }}<span><strong>Account is active</strong><small>Inactive accounts cannot sign in.</small></span>
+    </label>
+    {% endif %}
+
+    <div class="account-form-actions">
+        <a class="button button-quiet" href="{% url 'accounts:home' %}">Cancel</a>
+        <button class="button" type="submit">Save account</button>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,19 @@
+@layer components {
+    .feature-page { display:grid; gap:1.15rem; min-width:0; animation:module-enter .28s var(--sidebar-motion-easing) both; }
+    .feature-page-panel { width:100%; padding:clamp(1.2rem,2.5vw,2rem); }
+    .feature-panel-heading { display:flex; align-items:center; gap:.8rem; margin-bottom:1rem; }
+    .feature-panel-icon { display:grid; flex:none; width:42px; height:42px; place-items:center; border:1px solid var(--line); border-radius:13px; background:var(--accent-soft); color:var(--accent-strong); }
+    .feature-panel-icon svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+    .feature-panel-heading .eyebrow { margin:0 0 .15rem; font-size:.62rem; }
+    .feature-panel-heading h2 { margin:0; font-size:1.15rem; }
+    .feature-page-scope { max-width:58rem; margin:0 0 1.25rem; color:var(--text); }
+    .feature-empty-state { display:flex; align-items:center; gap:.8rem; min-height:76px; padding:1rem; border:1px solid var(--line); border-radius:13px; background:var(--accent-soft); }
+    .feature-empty-mark { display:grid; flex:none; width:34px; height:34px; place-items:center; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--accent); }
+    .feature-empty-mark svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+    .feature-empty-state strong { display:block; color:var(--heading); font-size:.84rem; }
+    .feature-empty-state p { margin:.12rem 0 0; color:var(--muted); font-size:.78rem; }
+    @keyframes module-enter { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    @container (max-width:560px) {
+        .feature-page-panel { padding:1rem; }
+    }
+}

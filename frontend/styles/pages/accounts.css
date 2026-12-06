@@ -1,0 +1,70 @@
+@layer components {
+    .accounts-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; margin:0 0 1.2rem; }
+    .accounts-heading .eyebrow { margin:0 0 .3rem; font-size:.6rem; }
+    .accounts-heading h1 { margin:0 0 .35rem; font-size:clamp(1.8rem,2.4vw,2.25rem); }
+    .accounts-heading .lead { margin:0; font-size:.92rem; }
+    .accounts-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin-bottom:1rem; }
+    .accounts-stat { display:flex; min-width:0; min-height:76px; align-items:center; gap:.75rem; padding:.85rem 1rem; }
+    .accounts-stat-mark { display:grid; flex:none; width:40px; height:40px; place-items:center; border-radius:12px; background:var(--accent-soft); color:var(--accent-strong); font-size:.92rem; font-weight:800; }
+    .accounts-stat strong,.accounts-stat small { display:block; }
+    .accounts-stat strong { color:var(--heading); font-size:.83rem; }
+    .accounts-stat small { color:var(--muted); font-size:.67rem; }
+    .accounts-directory { padding:1.1rem; }
+    .accounts-directory-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.9rem; }
+    .accounts-directory-heading h2 { margin:0 0 .18rem; font-size:1.05rem; }
+    .accounts-directory-heading p { margin:0; font-size:.77rem; }
+    .accounts-search { display:flex; align-items:center; gap:.45rem; }
+    .accounts-search input { width:min(18rem,30vw); margin:0; padding:.58rem .7rem; font-size:.78rem; }
+    .accounts-search .button { padding:.55rem .75rem; font-size:.75rem; }
+    .accounts-search .accounts-add-account { flex:none; }
+    .accounts-clear-search { font-size:.74rem; font-weight:650; }
+    .accounts-table-wrap { overflow-x:auto; }
+    .accounts-table { width:100%; border-collapse:collapse; text-align:left; }
+    .accounts-table th { padding:.65rem .75rem; border-bottom:1px solid var(--line); color:var(--muted); font-size:.62rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+    .accounts-table td { padding:.75rem; border-bottom:1px solid var(--line); color:var(--text); font-size:.78rem; vertical-align:middle; }
+    .accounts-table tbody tr:last-child td { border-bottom:0; }
+    .accounts-table td strong,.accounts-table td small { display:block; }
+    .accounts-table td strong { color:var(--heading); font-size:.8rem; }
+    .accounts-table td small { margin-top:.15rem; color:var(--muted); font-size:.69rem; }
+    .accounts-roles { display:flex; flex-wrap:wrap; gap:.3rem; }
+    .accounts-role { padding:.2rem .45rem; border:1px solid var(--line); border-radius:999px; background:var(--surface-soft); color:var(--heading); font-size:.65rem; font-weight:650; }
+    .accounts-status { display:inline-flex; align-items:center; gap:.35rem; font-size:.7rem; font-weight:700; white-space:nowrap; }
+    .accounts-status::before { width:6px; height:6px; border-radius:50%; background:currentColor; content:""; }
+    .accounts-status.is-active { color:#19805c; }
+    .accounts-status.is-inactive { color:var(--muted); }
+    .accounts-edit-link { font-size:.73rem; font-weight:750; }
+    .accounts-empty { padding:2.5rem 1rem; text-align:center; }
+    .accounts-empty strong { color:var(--heading); }
+    .accounts-empty p { margin:.25rem 0 0; color:var(--muted); font-size:.82rem; }
+    .accounts-pagination { display:flex; align-items:center; justify-content:center; gap:1rem; margin-top:.9rem; padding-top:.8rem; border-top:1px solid var(--line); color:var(--muted); font-size:.74rem; }
+    .accounts-pagination a { font-weight:700; }
+    .account-edit-form { display:grid; gap:1.2rem; max-width:900px; padding:clamp(1.1rem,2.5vw,1.8rem); }
+    .account-form-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem 1rem; }
+    .account-form-field { min-width:0; }
+    .account-form-field label,.account-role-fieldset legend { display:block; margin-bottom:.28rem; color:var(--heading); font-size:.82rem; font-weight:700; }
+    .account-form-field input { margin:.25rem 0 0; }
+    .account-role-fieldset { min-width:0; margin:0; padding:1rem; border:1px solid var(--line); border-radius:13px; }
+    .account-role-fieldset legend { padding:0 .3rem; }
+    .account-role-fieldset>p { margin:0 0 .6rem; }
+    .account-role-options>div { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .account-role-options label { display:flex; align-items:center; gap:.4rem; padding:.45rem .65rem; border:1px solid var(--line); border-radius:10px; background:var(--surface-soft); font-size:.78rem; font-weight:600; }
+    .account-role-options input,.account-active-option input { display:inline-block; width:auto; margin:0; accent-color:var(--accent); }
+    .account-active-option { display:flex; align-items:center; gap:.55rem; width:fit-content; padding:.65rem .8rem; border:1px solid var(--line); border-radius:11px; background:var(--surface-soft); }
+    .account-active-option strong,.account-active-option small { display:block; }
+    .account-active-option strong { color:var(--heading); font-size:.76rem; }
+    .account-active-option small { color:var(--muted); font-size:.68rem; }
+    .account-form-actions { display:flex; justify-content:flex-end; gap:.6rem; padding-top:.8rem; border-top:1px solid var(--line); }
+    .account-form-field .errorlist { margin:.25rem 0 0; padding-left:1rem; color:var(--brand-secondary); font-size:.72rem; }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media(max-width:900px) {
+        .accounts-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .accounts-directory-heading { align-items:flex-start; flex-direction:column; }
+        .accounts-search { width:100%; }
+        .accounts-search input { width:auto; flex:1; }
+    }
+    @media(max-width:600px) {
+        .accounts-summary,.account-form-fields { grid-template-columns:1fr; }
+        .accounts-directory { padding:.85rem; }
+        .accounts-table { min-width:640px; }
+    }
+}

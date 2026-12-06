@@ -1,0 +1,52 @@
+﻿@layer base {
+    * { box-sizing: border-box; }
+    :root {
+        color-scheme: light;
+        font-size: 16px;
+        --brand-primary: #293766;
+        --brand-secondary: #0b56c3;
+        --brand-background: #ffffff;
+        --page: var(--brand-background);
+        --surface: var(--brand-background);
+        --surface-soft: var(--brand-background);
+        --text: var(--brand-primary);
+        --heading: var(--brand-primary);
+        --muted: color-mix(in srgb, var(--brand-primary) 72%, transparent);
+        --line: color-mix(in srgb, var(--brand-primary) 18%, transparent);
+        --accent: var(--brand-secondary);
+        --accent-strong: var(--brand-primary);
+        --accent-soft: color-mix(in srgb, var(--brand-secondary) 9%, transparent);
+        --focus: var(--brand-secondary);
+        --badge-bg: color-mix(in srgb, var(--brand-secondary) 9%, transparent);
+        --shadow: 0 8px 32px color-mix(in srgb, var(--brand-primary) 8%, transparent);
+        --sidebar-motion-duration: .34s;
+        --sidebar-motion-easing: cubic-bezier(.22,.61,.36,1);
+        --body-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --heading-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body[data-heading-font="arial"] { --heading-font: Arial, Helvetica, sans-serif; }
+    body[data-heading-font="verdana"] { --heading-font: Verdana, Geneva, sans-serif; }
+    body[data-heading-font="trebuchet"] { --heading-font: "Trebuchet MS", sans-serif; }
+    body[data-heading-font="georgia"] { --heading-font: Georgia, "Times New Roman", serif; }
+    body[data-body-font="arial"] { --body-font: Arial, Helvetica, sans-serif; }
+    body[data-body-font="verdana"] { --body-font: Verdana, Geneva, sans-serif; }
+    body[data-body-font="trebuchet"] { --body-font: "Trebuchet MS", sans-serif; }
+    body[data-body-font="georgia"] { --body-font: Georgia, "Times New Roman", serif; }
+    html:has(body[data-font-size="small"]) { font-size: 14px; }
+    html:has(body[data-font-size="large"]) { font-size: 18px; }
+    body { min-width: 0; margin: 0; overflow-x: clip; background: var(--page); color: var(--text); font-family: var(--body-font); font-size: 1rem; line-height: 1.6; transition: background-color .25s ease, color .25s ease; }
+    h1, h2, h3 { color: var(--heading); font-family: var(--heading-font); font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }
+    h1 { font-size: clamp(1.9rem, 4vw, 3rem); margin: 0 0 1rem; }
+    h2 { font-size: 1.35rem; margin: 0 0 .75rem; }
+    p { margin: .5rem 0 1rem; }
+    a { text-decoration: none; color: var(--accent-strong); }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    input, select { display: block; width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: .72rem .85rem; margin: .4rem 0 .45rem; background: var(--surface); color: var(--text); font-family: var(--body-font); }
+    label { display: block; color: var(--heading); font-weight: 650; font-size: .9rem; }
+    .helptext { display: block; font-size: .8rem; color: var(--muted); }
+    ul.errorlist { margin: .2rem 0 .5rem; padding-left: 1.1rem; color: var(--brand-secondary); font-size: .82rem; }
+}
+
+

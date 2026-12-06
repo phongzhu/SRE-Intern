@@ -1,0 +1,33 @@
+name: Starter checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate local-only configuration
+        run: python3 scripts/create_local_env.py
+      - name: Build application and frontend
+        run: docker compose build app
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait db
+      - name: Check settings, migrations, access, and PDF libraries
+        run: |
+          docker compose run --rm app python manage.py check
+          docker compose run --rm app python manage.py makemigrations --check --dry-run
+          docker compose run --rm app python manage.py test --noinput
+          docker compose run --rm app python manage.py check_pdf
+      - name: Verify the complete local stack
+        run: |
+          docker compose run --rm app python manage.py migrate --noinput
+          docker compose run --rm app python manage.py collectstatic --clear --noinput
+          docker compose up -d --wait app nginx
+          curl --fail http://localhost:8080/health/
+          curl --fail http://localhost:8080/accounts/login/
+          curl --fail http://localhost:8080/static/css/app.css -o /dev/null
+      - name: Clean up
+        if: always()
+        run: docker compose down
