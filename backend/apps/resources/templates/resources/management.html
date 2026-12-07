@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Resource Management | SRE Intern Portal{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<header class="resource-heading">
+    <div>
+        <h1>Resource Management</h1>
+        <p class="muted">Manage learning materials, documents, and useful links.</p>
+    </div>
+    <a class="button" href="{% url 'resources:create' %}">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 4v12M4 10h12"/></svg>
+        Add resource
+    </a>
+</header>
+
+<section class="panel resource-library" aria-label="Resource library">
+    {% include "resources/filters.html" %}
+    {% if resources %}
+        <div class="resource-table-wrap" role="region" aria-label="Resource list" tabindex="0">
+            <table class="resource-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Resource</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Updated</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for resource in resources %}
+                        <tr>
+                            <th scope="row">
+                                <a href="{% url 'resources:detail' resource.pk %}">{{ resource.title }}</a>
+                                {% if resource.description %}<span>{{ resource.description }}</span>{% endif %}
+                            </th>
+                            <td>{{ resource.get_kind_display }}</td>
+                            <td><span class="resource-status {% if resource.is_published %}is-published{% endif %}">{{ resource.is_published|yesno:"Published,Draft" }}</span></td>
+                            <td><time datetime="{{ resource.updated_at|date:'c' }}">{{ resource.updated_at|date:"M j, Y" }}</time></td>
+                            <td><a class="resource-text-link" href="{% url 'resources:edit' resource.pk %}">Edit<span class="visually-hidden"> {{ resource.title }}</span></a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elif query or kind_filter or status_filter %}
+        <div class="resources-empty"><h2>No matching resources</h2><p>Try another search or clear the filters.</p></div>
+    {% else %}
+        <div class="resources-empty"><h2>No resources yet</h2><p>Add a guide, document, or link for interns.</p></div>
+    {% endif %}
+    {% include "resources/pagination.html" %}
+</section>
+{% endblock %}

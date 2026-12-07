@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ resource.title }} | SRE Intern Portal{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<a class="resource-back resource-text-link" href="{% url 'resources:home' %}">Back to {% if is_portal_admin %}resource management{% else %}resources{% endif %}</a>
+<header class="resource-heading">
+    <div>
+        <div class="resource-tags">
+            <span class="resource-kind">{{ resource.get_kind_display }}</span>
+            {% if is_portal_admin %}<span class="resource-status {% if resource.is_published %}is-published{% endif %}">{{ resource.is_published|yesno:"Published,Draft" }}</span>{% endif %}
+        </div>
+        <h1>{{ resource.title }}</h1>
+        {% if resource.description %}<p class="muted">{{ resource.description }}</p>{% endif %}
+    </div>
+    {% if is_portal_admin %}<a class="button button-quiet" href="{% url 'resources:edit' resource.pk %}">Edit resource</a>{% endif %}
+</header>
+<div class="panel resource-detail">
+    {% if resource.kind == 'guide' %}
+        <div class="resource-guide">{{ resource.guide }}</div>
+    {% elif resource.kind == 'document' %}
+        <div class="resource-document">
+            <span>{{ resource.document_name }}</span>
+            <a class="button" href="{% url 'resources:download' resource.pk %}">Download document</a>
+        </div>
+    {% else %}
+        <div class="resource-document">
+            <span>{{ resource.link }}</span>
+            <a class="button" href="{{ resource.link }}" target="_blank" rel="noopener noreferrer">Open link in new tab</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

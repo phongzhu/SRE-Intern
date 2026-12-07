@@ -1,0 +1,124 @@
+@layer components {
+    .resource-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .85rem 1.2rem;
+        margin-bottom: 1.15rem;
+    }
+
+    .resource-heading h1 {
+        margin: 0;
+        font-size: clamp(1.65rem, 2.4vw, 2.25rem);
+        overflow-wrap: anywhere;
+    }
+
+    .resource-heading p { margin: .35rem 0 0; font-size: .95rem; }
+
+    .resource-heading .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .45rem;
+        flex: none;
+    }
+
+    .resource-heading .button svg {
+        width: 1.05rem;
+        height: 1.05rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+    }
+
+    .resource-library, .resource-detail, .resource-edit-form { padding: clamp(.9rem, 2vw, 1.4rem); border-radius: 10px; }
+
+    .resource-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: .65rem;
+        margin: 0 0 1rem;
+    }
+
+    .resource-search { flex: 1 1 13rem; }
+    .resource-filters > div:not(.resource-search) { flex: 0 1 10rem; }
+    .resource-filters :is(input, select) { min-height: 2.6rem; margin: .2rem 0 0; padding: .45rem .65rem; }
+    .resource-filters .button { min-height: 2.6rem; padding: .5rem .9rem; border-color: var(--line); }
+    .resource-filters .resource-text-link { align-self: flex-end; margin: 0 0 .55rem; }
+
+    .resource-table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+    .resource-table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .resource-table {
+        width: 100%;
+        min-width: 33rem;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: .83rem;
+    }
+
+    .resource-table :is(th, td) { padding: .7rem .85rem; border-bottom: 1px solid var(--line); }
+    .resource-table thead th { background: var(--accent-soft); color: var(--heading); font-size: .76rem; white-space: nowrap; }
+    .resource-table tbody th { width: 48%; font-weight: 700; overflow-wrap: anywhere; }
+    .resource-table tbody th span { display: block; margin-top: .1rem; color: var(--muted); font-size: .77rem; font-weight: 400; }
+    .resource-table tbody tr:last-child > * { border-bottom: 0; }
+    .resource-table time { white-space: nowrap; color: var(--muted); font-size: .77rem; }
+
+    .resource-kind, .resource-status {
+        display: inline-flex;
+        width: fit-content;
+        align-items: center;
+        gap: .3rem;
+        padding: .15rem .45rem;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: var(--muted);
+        font-size: .73rem;
+        font-weight: 700;
+    }
+
+    .resource-kind { background: var(--accent-soft); color: var(--accent-strong); }
+    .resource-status::before { width: .35rem; height: .35rem; border-radius: 50%; background: currentColor; content: ""; }
+    .resource-status.is-published { color: #176044; }
+
+    .resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }
+
+    .resource-card { padding: 1rem; border-radius: 10px; }
+    .resource-card h2 { margin: .55rem 0 0; font-size: 1.08rem; overflow-wrap: anywhere; }
+    .resource-card p { margin: .4rem 0 0; font-size: .85rem; overflow-wrap: anywhere; }
+    .resource-card a:hover, .resource-table tbody th a:hover { color: var(--accent); text-decoration: underline; }
+
+    .resources-empty { padding: 2rem 1rem; text-align: center; }
+    .resources-empty h2 { margin: 0; font-size: 1.05rem; }
+    .resources-empty p { margin: .3rem 0 0; color: var(--muted); font-size: .85rem; }
+
+    .resource-text-link { font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; }
+    .resource-back { display: inline-block; margin-bottom: .85rem; }
+    .resource-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .45rem; }
+
+    .resource-detail, .resource-edit-form { max-width: 54rem; }
+    .resource-guide { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .resource-document { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .resource-document span { min-width: 0; overflow-wrap: anywhere; }
+
+    .resource-edit-form { display: grid; gap: .9rem; }
+    .resource-edit-form [hidden] { display: none; }
+    .resource-edit-form textarea {
+        display: block;
+        width: 100%;
+        margin: .25rem 0 .35rem;
+        padding: .7rem .85rem;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+    }
+    .resource-edit-form textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .resource-edit-form p.helptext { margin: .4rem 0 0; overflow-wrap: anywhere; }
+    .resource-publish { display: flex; gap: .55rem; align-items: flex-start; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; }
+    .resource-publish input { width: auto; margin: .27rem 0 0; accent-color: var(--accent); }
+    .resource-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+}

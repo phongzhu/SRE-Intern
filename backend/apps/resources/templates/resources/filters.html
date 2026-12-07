@@ -1,0 +1,27 @@
+<form class="resource-filters" method="get" action="{% url 'resources:home' %}" role="search" aria-label="Find resources">
+    <div class="resource-search">
+        <label for="resource-search">Search resources</label>
+        <input id="resource-search" type="search" name="q" value="{{ query }}" placeholder="Title or description">
+    </div>
+    <div>
+        <label for="resource-type">Type</label>
+        <select id="resource-type" name="kind">
+            <option value="">All types</option>
+            {% for value, label in resource_kinds %}
+                <option value="{{ value }}" {% if value == kind_filter %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% if is_portal_admin %}
+        <div>
+            <label for="resource-status">Status</label>
+            <select id="resource-status" name="status">
+                <option value="">All statuses</option>
+                <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+                <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
+            </select>
+        </div>
+    {% endif %}
+    <button class="button button-quiet" type="submit">Search</button>
+    {% if query or kind_filter or status_filter %}<a class="resource-text-link" href="{% url 'resources:home' %}">Clear filters</a>{% endif %}
+</form>

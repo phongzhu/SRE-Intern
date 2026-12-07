@@ -1,1 +1,55 @@
-"""Resources models: keep feature code in this package."""
+from pathlib import Path
+from uuid import uuid4
+
+from django.core.validators import FileExtensionValidator, URLValidator
+from django.db import models
+from django.db.models import Q
+
+
+DOCUMENT_EXTENSIONS = ('pdf', 'docx', 'xlsx', 'pptx', 'txt', 'md', 'csv', 'png', 'jpg', 'jpeg', 'webp')
+MAX_DOCUMENT_SIZE = 9 * 1024 * 1024
+
+
+def resource_document_path(instance, filename):
+    return f'resources/{uuid4().hex}/{Path(filename).name}'
+
+
+class Resource(models.Model):
+    class Kind(models.TextChoices):
+        GUIDE = 'guide', 'Guide'
+        DOCUMENT = 'document', 'Document'
+        LINK = 'link', 'Link'
+
+    title = models.CharField(max_length=180)
+    description = models.CharField(max_length=300, blank=True)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    guide = models.TextField(blank=True)
+    document = models.FileField(
+        upload_to=resource_document_path,
+        max_length=255,
+        blank=True,
+        validators=[FileExtensionValidator(DOCUMENT_EXTENSIONS)],
+    )
+    link = models.URLField(max_length=500, blank=True, validators=[URLValidator(schemes=['http', 'https'])])
+    is_published = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ('-updated_at', '-pk')
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    (Q(kind='guide', document='', link='') & ~Q(guide=''))
+                    | (Q(kind='document', guide='', link='') & ~Q(document=''))
+                    | (Q(kind='link', guide='', document='') & ~Q(link=''))
+                ),
+                name='resource_has_matching_content',
+            ),
+        ]
+
+    @property
+    def document_name(self):
+        return Path(self.document.name).name if self.document else ''
+
+    def __str__(self):
+        return self.title

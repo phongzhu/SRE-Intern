@@ -1,0 +1,386 @@
+@layer components {
+    .login-page {
+        --login-gutter: clamp(1rem, 3vw, 3rem);
+        --login-blue-light: color-mix(in srgb, var(--accent) 90%, var(--surface));
+        --login-blue-deep: color-mix(in srgb, var(--accent) 80%, var(--brand-primary));
+        display: flex;
+        flex-direction: column;
+        min-height: 100svh;
+        position: relative;
+        isolation: isolate;
+        background: var(--page);
+    }
+
+    .login-page .site-header, .login-main {
+        width: min(calc(100% - 2 * var(--login-gutter)), 104rem);
+        margin-inline: auto;
+    }
+
+    .login-page .site-header {
+        border-bottom: 0;
+        padding: clamp(1rem, 3.5vw, 2.5rem) 0 0;
+        background: transparent;
+    }
+
+    .login-page .brand { gap: .75rem; font-size: clamp(1.05rem, 2vw, 1.35rem); }
+    .login-page .brand-icon {
+        width: clamp(2.625rem, 4.5vw, 3.25rem);
+        height: clamp(2.625rem, 4.5vw, 3.25rem);
+        border-radius: .85rem;
+        background: linear-gradient(160deg, var(--login-blue-light), var(--login-blue-deep));
+        box-shadow: 0 .3rem .9rem color-mix(in srgb, var(--accent) 20%, transparent);
+        font-size: 1rem;
+    }
+
+    .login-page .brand-copy {
+        padding-inline-start: .75rem;
+        border-inline-start: 1px solid var(--line);
+    }
+
+    .login-main {
+        display: grid;
+        align-content: center;
+        flex: 1;
+        min-height: 0;
+        padding: clamp(1.75rem, 4vh, 3rem) 0 clamp(3rem, 8vh, 4rem);
+    }
+
+    .login-page .notice { margin-inline: auto; }
+
+    .login-background {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .login-wave {
+        position: absolute;
+        width: clamp(13rem, 44vw, 44rem);
+        height: auto;
+        color: var(--accent);
+    }
+
+    .login-wave-top { inset: 0 0 auto auto; }
+    .login-wave-bottom { inset: auto auto 0 0; }
+    .login-wave-light { fill: currentColor; opacity: .09; }
+    .login-wave-medium { fill: currentColor; opacity: .17; }
+    .login-wave-dark { fill: currentColor; opacity: .33; }
+    .login-wave-bottom .login-wave-dark { opacity: .7; }
+
+    .login-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        align-items: center;
+        gap: clamp(.75rem, 3vw, 3rem);
+    }
+
+    .login-illustration {
+        display: grid;
+        grid-area: 1 / 1;
+        place-items: center;
+        justify-self: center;
+        width: min(100%, max(32rem, calc((100svh - 12rem) * 640 / 520)));
+        position: relative;
+        isolation: isolate;
+        aspect-ratio: 640 / 520;
+    }
+
+    .login-art-motion {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+
+    .login-art-shape { fill: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+    .login-art-orbit {
+        stroke: var(--accent);
+        stroke-opacity: .65;
+        stroke-width: 1.75;
+        stroke-dasharray: 5 9;
+    }
+
+    .login-art-orbit-inner { stroke-opacity: .32; }
+    .login-art-node circle:first-child { fill: var(--accent-soft); stroke: var(--accent); stroke-opacity: .52; }
+    .login-art-node circle:last-child { fill: var(--accent); }
+    .login-artwork {
+        position: relative;
+        width: 80%;
+    }
+
+    .login-conversation {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .45rem .75rem;
+        margin: .75rem 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .login-speech {
+        --login-speech-surface: var(--surface);
+        justify-self: start;
+        padding: clamp(.3rem, .65vw, .55rem) clamp(.35rem, 1vw, .7rem);
+        border: 1px solid var(--line);
+        border-radius: .7rem;
+        background: var(--login-speech-surface);
+        box-shadow: 0 .25rem .7rem color-mix(in srgb, var(--brand-primary) 10%, transparent);
+        color: var(--heading);
+        font-size: clamp(.75rem, 1.15vw, .9rem);
+        font-weight: 650;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .login-speech:nth-child(even) {
+        --login-speech-surface: color-mix(in srgb, var(--accent) 5%, var(--surface));
+        justify-self: end;
+    }
+
+    .login-meeting-scene { position: relative; }
+
+    .login-meeting-scene img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    .login-monitor-logo {
+        position: absolute;
+        top: 37%;
+        left: 50.7%;
+        width: 28.5%;
+        height: auto;
+        overflow: hidden;
+        transform: translate(-50%, -50%);
+        mix-blend-mode: multiply;
+    }
+
+    .login-table-mobo {
+        position: absolute;
+        top: 59.5%;
+        left: 50%;
+        width: 22%;
+        transform: translateX(-50%);
+    }
+
+    .login-table-mobo svg { display: block; width: 100%; height: auto; }
+
+    .login-table-mobo .login-mobo-smoke {
+        position: absolute;
+        bottom: 86%;
+        left: 69%;
+        width: 31%;
+        overflow: visible;
+        transform: translateX(-50%);
+        filter: drop-shadow(0 0 1px color-mix(in srgb, var(--heading) 85%, transparent));
+        pointer-events: none;
+    }
+
+    .login-mobo-smoke path {
+        stroke: var(--brand-background);
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        vector-effect: non-scaling-stroke;
+        opacity: .96;
+        transform-box: fill-box;
+        transform-origin: center bottom;
+    }
+
+    .login-table-mobo span {
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        transform: translateX(-50%);
+        padding: .12em .48em;
+        border-radius: .25rem;
+        background: var(--brand-primary);
+        color: var(--brand-background);
+        font-size: clamp(.5625rem, .9vw, .7rem);
+        font-weight: 750;
+        line-height: 1.1;
+        letter-spacing: .075em;
+    }
+
+    .login-panel {
+        grid-area: 1 / 2;
+        width: min(100%, 27rem);
+        margin-inline: auto;
+    }
+
+    .login-panel h1 {
+        margin-bottom: .5rem;
+        font-size: clamp(1.45rem, 2.4vw, 2rem);
+        letter-spacing: -.035em;
+        overflow-wrap: anywhere;
+    }
+
+    .login-panel h1 span { color: var(--accent); }
+    .login-panel h1 + p { margin-top: 0; }
+    .login-panel form { display: grid; gap: 1rem; margin-top: 1.65rem; }
+    .login-panel input { margin: 0; min-height: 3rem; padding-inline-start: 2.75rem; transition: border-color .2s ease; }
+    .login-panel input:hover { border-color: var(--accent); }
+    .login-panel label { margin-bottom: .35rem; }
+    .login-panel .error { margin: 0; }
+
+    .login-submit {
+        position: relative;
+        width: 100%;
+        margin-top: .4rem;
+        padding-inline: 3rem;
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--login-blue-light), var(--accent) 57%, var(--login-blue-deep));
+        box-shadow: 0 .4rem 1rem color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
+    .login-submit:hover { background: linear-gradient(180deg, var(--accent), var(--login-blue-deep)); }
+    .login-submit:active { transform: scale(.985); }
+    .login-submit svg {
+        position: absolute;
+        inset-inline-end: 1.05rem;
+        top: calc(50% - .5625rem);
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+
+    .login-field { position: relative; }
+    .login-field-icon {
+        position: absolute;
+        inset-inline-start: .85rem;
+        top: calc(50% - .5625rem);
+        width: 1.125rem;
+        height: 1.125rem;
+        color: var(--muted);
+        pointer-events: none;
+        transition: color .2s ease;
+    }
+
+    .login-field:focus-within .login-field-icon { color: var(--accent); }
+    .login-field-icon, .login-submit svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .login-password:has(.login-password-toggle:not([hidden])) input { padding-inline-end: 3.4rem; }
+
+    .login-password-toggle {
+        position: absolute;
+        inset-inline-end: .2rem;
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: .55rem;
+        color: var(--muted);
+        transition: color .2s ease, background-color .2s ease;
+    }
+
+    .login-password-toggle[hidden] { display: none; }
+    .login-password-toggle:hover { color: var(--accent); background: var(--accent-soft); }
+    .login-password-toggle:focus-visible { outline-offset: -3px; }
+    .login-password-toggle svg { width: 1.25rem; height: 1.25rem; }
+    .login-password-slash { opacity: 0; transition: opacity .2s ease; }
+    .login-password input[type="text"] + .login-password-toggle .login-password-slash { opacity: 1; }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .login-panel { animation: login-enter .45s ease-out both; }
+        .login-artwork { animation: login-float 7s ease-in-out infinite; }
+        .login-art-orbit { animation: login-orbit 8s linear infinite; }
+        .login-art-orbit-inner { animation-direction: reverse; }
+        .login-art-node { animation: login-sparkle 5s ease-in-out infinite; }
+        .login-art-node-delayed { animation-delay: -2.5s; }
+        .login-mobo-smoke path { animation: login-smoke-rise 3.4s ease-out infinite; }
+        .login-mobo-smoke path + path { animation-delay: -1.7s; }
+        .login-conversation {
+            display: block;
+            position: absolute;
+            inset: 0;
+            margin: 0;
+            pointer-events: none;
+        }
+
+        .login-speech {
+            position: absolute;
+            inset-block-end: 65%;
+            inset-inline-end: 70.7%;
+            width: max-content;
+            max-width: 26%;
+            opacity: 0;
+            animation: login-speech-turn 18s ease-in-out infinite;
+        }
+
+        .login-speech:nth-child(even) { inset-inline: 71.3% auto; }
+        .login-speech:nth-child(2) { animation-delay: 3s; }
+        .login-speech:nth-child(3) { animation-delay: 6s; }
+        .login-speech:nth-child(4) { animation-delay: 9s; }
+        .login-speech:nth-child(5) { animation-delay: 12s; }
+        .login-speech:nth-child(6) { animation-delay: 15s; }
+
+        .login-speech::after {
+            content: "";
+            position: absolute;
+            inset: auto .6rem -.28rem auto;
+            width: .5rem;
+            height: .5rem;
+            border-inline-end: 1px solid var(--line);
+            border-block-end: 1px solid var(--line);
+            background: var(--login-speech-surface);
+            transform: rotate(45deg);
+        }
+
+        .login-speech:nth-child(even)::after { inset-inline: .6rem auto; }
+        .login-submit svg { transition: transform .2s ease; }
+        .login-submit:hover svg { transform: translateX(.2rem); }
+    }
+
+    @keyframes login-enter {
+        from { opacity: 0; transform: translateY(.65rem); }
+    }
+
+    @keyframes login-float {
+        50% { transform: translateY(-.45rem); }
+    }
+
+    @keyframes login-orbit {
+        to { stroke-dashoffset: -56; }
+    }
+
+    @keyframes login-sparkle {
+        50% { opacity: .35; }
+    }
+
+    @keyframes login-smoke-rise {
+        0% { opacity: 0; transform: translateY(18%) scale(.72); }
+        27%, 53% { opacity: 1; }
+        100% { opacity: 0; transform: translate(14%, -26%) scale(1.1); }
+    }
+
+    @keyframes login-speech-turn {
+        0% { opacity: 0; transform: translateY(.25rem) scale(.97); }
+        2%, 14% { opacity: 1; transform: translateY(0) scale(1); }
+        16.6667%, 100% { opacity: 0; transform: translateY(-.22rem) scale(.98); }
+    }
+
+    @media (max-width: 760px) {
+        .login-main { align-content: start; }
+        .login-wave { width: min(14rem, 55vw); }
+        .login-layout { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+        .login-panel { grid-area: auto; }
+        .login-illustration {
+            grid-area: auto;
+            width: min(100%, 26rem);
+            margin-inline: auto;
+        }
+        .login-artwork { width: 90%; }
+        .login-speech { padding: .26rem .28rem; }
+    }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <g stroke="#293766" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <path id="etap-ray-north" d="m24 5 8 8 8-8"/>
+    <path id="etap-ray-northeast" d="M45 6v11h12"/>
+    <path id="etap-ray-east" d="m59 24-8 8 8 8"/>
+    <path id="etap-ray-southeast" d="M57 45H45v12"/>
+    <path id="etap-ray-south" d="m24 59 8-8 8 8"/>
+    <path id="etap-ray-west" d="m5 24 8 8-8 8"/>
+    <path id="etap-ray-northwest" d="M7 17h11V6"/>
+  </g>
+  <g id="etap-ray-southwest">
+    <path d="M17 35h12v12" stroke="#0b56c3" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m9 52 10-10a2.6 2.6 0 0 1 3.7 3.7L12 56v-4z" fill="#0b56c3" stroke="none"/>
+  </g>
+</svg>

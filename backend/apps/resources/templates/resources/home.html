@@ -1,5 +1,29 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}Resources | SRE Intern Portal{% endblock %}
-{% block content %}{% include "components/feature_page.html" with feature_scope="Uploaded documents, text guides, external references, and the VPN request form link. Publication and protected downloads still need implementation." %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<header class="resource-heading">
+    <div>
+        <h1>Resources</h1>
+        <p class="muted">Find learning materials, documents, and useful links for your internship.</p>
+    </div>
+</header>
 
-
+{% include "resources/filters.html" %}
+{% if resources %}
+    <section class="resource-grid" aria-label="Available resources">
+        {% for resource in resources %}
+            <article class="panel resource-card">
+                <span class="resource-kind">{{ resource.get_kind_display }}</span>
+                <h2><a href="{% url 'resources:detail' resource.pk %}">{{ resource.title }}</a></h2>
+                {% if resource.description %}<p class="muted">{{ resource.description }}</p>{% endif %}
+            </article>
+        {% endfor %}
+    </section>
+{% elif query or kind_filter %}
+    <div class="panel resources-empty"><h2>No matching resources</h2><p>Try another search or clear the filters.</p></div>
+{% else %}
+    <div class="panel resources-empty"><h2>No resources available yet</h2><p>Published guides, documents, and links will appear here.</p></div>
+{% endif %}
+{% include "resources/pagination.html" %}
+{% endblock %}

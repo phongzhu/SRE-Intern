@@ -1,11 +1,14 @@
 ﻿@import "tailwindcss";
 @import "./foundation/tokens.css";
 @import "./components/core.css";
+@import "./components/loader.css";
 @import "./components/header.css";
 @import "./components/sidebar.css";
 @import "./foundation/layout.css";
 @import "./pages/settings.css";
 @import "./pages/accounts.css";
+@import "./pages/resources.css";
+@import "./pages/login.css";
 @import "./pages/dashboard.css";
 @import "./pages/modules.css";
 @import "./foundation/responsive.css";

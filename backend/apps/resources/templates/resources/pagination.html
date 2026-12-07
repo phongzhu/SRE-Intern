@@ -1,0 +1,7 @@
+{% if resources.has_other_pages %}
+    <nav class="accounts-pagination" aria-label="Resource pages">
+        {% if resources.has_previous %}<a href="{% querystring page=resources.previous_page_number %}">Previous</a>{% endif %}
+        <span>Page {{ resources.number }} of {{ resources.paginator.num_pages }}</span>
+        {% if resources.has_next %}<a href="{% querystring page=resources.next_page_number %}">Next</a>{% endif %}
+    </nav>
+{% endif %}

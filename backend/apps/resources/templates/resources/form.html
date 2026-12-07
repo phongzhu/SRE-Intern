@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ page_title }} | Resource Management{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/resource-form.js' %}" defer></script>{% endblock %}
+{% block content %}
+<a class="resource-back resource-text-link" href="{% url 'resources:home' %}">Back to resource management</a>
+<header class="resource-heading"><div><h1>{{ page_title }}</h1></div></header>
+
+<form class="panel resource-edit-form" method="post" enctype="multipart/form-data" data-resource-editor>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div>{{ form.title.as_field_group }}</div>
+    <div>{{ form.description.as_field_group }}</div>
+    <div>{{ form.kind.as_field_group }}</div>
+    <div data-resource-content="guide">{{ form.guide.as_field_group }}</div>
+    <div data-resource-content="document">
+        {{ form.document.as_field_group }}
+        {% if resource.pk and resource.document %}
+            <p class="helptext">Current file <strong>{{ resource.document_name }}</strong></p>
+        {% endif %}
+    </div>
+    <div data-resource-content="link">{{ form.link.as_field_group }}</div>
+
+    <div class="resource-publish">
+        {{ form.is_published }}
+        <div>
+            {{ form.is_published.label_tag }}
+            <span id="{{ form.is_published.auto_id }}_helptext" class="helptext">{{ form.is_published.help_text }}</span>
+            {{ form.is_published.errors }}
+        </div>
+    </div>
+
+    <div class="resource-form-actions">
+        <a class="button button-quiet" href="{% url 'resources:home' %}">Cancel</a>
+        <button type="submit" class="button">Save resource</button>
+    </div>
+</form>
+{% endblock %}

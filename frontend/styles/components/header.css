@@ -3,5 +3,5 @@
     .has-sidebar .brand { flex:none; gap:.7rem; font-size:1rem; }
     .has-sidebar .brand-icon { width:42px; height:42px; border-radius:13px; background:var(--accent); box-shadow:0 5px 13px color-mix(in srgb,var(--accent) 20%,transparent); }
     .brand-copy { line-height:1.2; }
-    .workspace-dot,.announcement-status { display:block; flex:none; width:7px; height:7px; border-radius:50%; background:var(--brand-secondary); box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-secondary) 12%,transparent); }
+    .announcement-status { display:block; flex:none; width:7px; height:7px; border-radius:50%; background:var(--brand-secondary); box-shadow:0 0 0 3px color-mix(in srgb,var(--brand-secondary) 12%,transparent); }
 }

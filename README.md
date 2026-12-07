@@ -7,6 +7,7 @@ An Ubuntu-friendly Django starter for the SRE Intern Portal proposal. This repos
 - Custom user model created before the first migration, with separate middle name and suffix fields.
 - Session login, POST logout, password change, protected dashboard, and portal-native user management.
 - Admin and Intern roles, with server-side checks on User Management and Audit Trail. `/admin/` opens the portal UI; advanced Django administration is available at `/technical-admin/`.
+- Administrator-managed resource library with guides, protected document downloads, and links for interns.
 - Feature folders for accounts, resources, reporting, sandbox, audit, and notifications.
 - Docker Compose with PostgreSQL 18, Django, Nginx, persistent database/media storage, and local-only port 8080.
 - Tailwind CSS, locally served HTMX and Chart.js, and installed WeasyPrint/Matplotlib libraries.
@@ -86,7 +87,7 @@ Use `git clone` once to get the repository. Use `git pull` inside the existing p
 | --- | --- |
 | `backend/config/` | Root URLs, WSGI/ASGI, local and production settings |
 | `backend/apps/accounts/` | Identity, login/logout, profiles; future batches and enrollments |
-| `backend/apps/resources/` | Future guides, links, publication and protected downloads |
+| `backend/apps/resources/` | Guide, document, and link management, publication, and protected downloads |
 | `backend/apps/reporting/` | Future observations, weekly reports, reviews, charts and PDF output |
 | `backend/apps/sandbox/` | Future environment descriptions, assignments and manual status |
 | `backend/apps/audit/` | Future selected event recording and administrative event views |
@@ -104,7 +105,7 @@ Each feature separates `models/`, `forms/`, `views/`, `services/`, `selectors/`,
 
 ## Scope and local configuration
 
-Feature pages are clearly marked as ready for development. They do not create observations, reports, resources, assignments, notifications, or audit entries. Verified email onboarding, password recovery, login throttling, batch/enrollment models, record-level rules, PDF report workflows, scheduled delivery, and backup/restore procedures remain on the implementation list.
+The resources page supports drafting and publishing guides, documents, and links. The observation, reporting, sandbox, notification, and audit pages remain development placeholders. Verified email onboarding, password recovery, login throttling, batch/enrollment models, PDF report workflows, scheduled delivery, and backup/restore procedures remain on the implementation list.
 
 Local development uses HTTP on `127.0.0.1:8080` and console email. The company VPN, Mailcow, EC2, EBS and production TLS are not needed for this laptop setup. They belong to the future company deployment. See [the production notes](docs/PRODUCTION_CHECKLIST.md) before using this project beyond local development.
 
