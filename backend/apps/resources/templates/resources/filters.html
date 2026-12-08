@@ -7,8 +7,8 @@
         <label for="resource-type">Type</label>
         <select id="resource-type" name="kind">
             <option value="">All types</option>
-            {% for value, label in resource_kinds %}
-                <option value="{{ value }}" {% if value == kind_filter %}selected{% endif %}>{{ label }}</option>
+            {% for resource_type in resource_kinds %}
+                <option value="{{ resource_type }}" {% if resource_type|lower == kind_filter|lower %}selected{% endif %}>{{ resource_type }}</option>
             {% endfor %}
         </select>
     </div>
@@ -23,5 +23,6 @@
         </div>
     {% endif %}
     <button class="button button-quiet" type="submit">Search</button>
+    {% if is_portal_admin %}<a class="button resource-add-button" href="{% url 'resources:create' %}"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 4v12M4 10h12"/></svg>Add a resource</a>{% endif %}
     {% if query or kind_filter or status_filter %}<a class="resource-text-link" href="{% url 'resources:home' %}">Clear filters</a>{% endif %}
 </form>

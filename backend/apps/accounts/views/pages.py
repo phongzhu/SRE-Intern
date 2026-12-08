@@ -9,8 +9,10 @@ from django.http import FileResponse, Http404
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
-from apps.common.permissions import portal_admin_required
+from apps.common.permissions import is_portal_admin, portal_admin_required
+from apps.accounts.selectors.workspace import get_workspace_branding
 from ..forms import ManagedUserCreateForm, ManagedUserForm, ProfileSettingsForm
 from ..models import User
 
@@ -72,31 +74,47 @@ def edit_user(request, user_id):
 
 @login_required
 def ui_settings(request):
+    valid_tabs = {'profile', 'workspace', 'appearance', 'character', 'security'}
+    branding_owner = get_workspace_branding()
+    can_manage_branding = (
+        is_portal_admin(request.user)
+        and branding_owner is not None
+        and branding_owner.pk == request.user.pk
+    )
+    active_tab = request.POST.get('active_tab', 'profile') if request.method == 'POST' else request.GET.get('tab', 'profile')
+    if active_tab not in valid_tabs or (active_tab == 'workspace' and not can_manage_branding):
+        active_tab = 'profile'
     old_avatar_name = request.user.avatar.name
+    old_company_logo_name = request.user.company_logo.name
     if request.method == 'POST':
-        form = ProfileSettingsForm(request.POST, request.FILES, instance=request.user)
+        form = ProfileSettingsForm(request.POST, request.FILES, instance=request.user, can_manage_branding=can_manage_branding)
         if form.is_valid():
             user = form.save(commit=False)
             if form.cleaned_data.get('remove_avatar') and not request.FILES.get('avatar'):
                 user.avatar = ''
+            if form.cleaned_data.get('remove_company_logo') and not request.FILES.get('company_logo'):
+                user.company_logo = ''
             user.save()
-            if old_avatar_name and old_avatar_name != user.avatar.name:
-                try:
-                    default_storage.delete(old_avatar_name)
-                except (OSError, SuspiciousFileOperation):
-                    pass
+            for old_name, new_name in ((old_avatar_name, user.avatar.name), (old_company_logo_name, user.company_logo.name)):
+                if old_name and old_name != new_name:
+                    try:
+                        default_storage.delete(old_name)
+                    except (OSError, SuspiciousFileOperation):
+                        pass
             messages.success(request, 'Your profile and appearance settings have been saved.')
-            return redirect('accounts:ui_settings')
+            return redirect(f"{reverse('accounts:ui_settings')}?tab={active_tab}")
     else:
-        form = ProfileSettingsForm(instance=request.user)
-    return render(request, 'accounts/ui_settings.html', {'form': form})
+        form = ProfileSettingsForm(instance=request.user, can_manage_branding=can_manage_branding)
+    return render(request, 'accounts/ui_settings.html', {
+        'form': form,
+        'active_tab': active_tab,
+        'can_manage_branding': can_manage_branding,
+    })
 
 
-@login_required
-def avatar(request):
-    image = request.user.avatar
+def _private_image_response(image, description):
     if not image:
-        raise Http404('No profile picture is set.')
+        raise Http404(f'No {description} is set.')
     content_type = {
         '.jpg': 'image/jpeg',
         '.jpeg': 'image/jpeg',
@@ -104,10 +122,27 @@ def avatar(request):
         '.webp': 'image/webp',
     }.get(Path(image.name).suffix.lower())
     if not content_type:
-        raise Http404('Unsupported profile picture.')
+        raise Http404(f'Unsupported {description}.')
     try:
         response = FileResponse(image.open('rb'), content_type=content_type)
     except (FileNotFoundError, OSError, SuspiciousFileOperation) as error:
-        raise Http404('Profile picture is unavailable.') from error
+        raise Http404(f'{description.capitalize()} is unavailable.') from error
     response['Cache-Control'] = 'private, no-store'
     return response
+
+
+@login_required
+def avatar(request):
+    return _private_image_response(request.user.avatar, 'profile picture')
+
+
+@login_required
+def company_logo(request):
+    return _private_image_response(request.user.company_logo, 'company logo')
+
+
+def workspace_logo(request):
+    branding = get_workspace_branding()
+    if not branding or not branding.company_logo:
+        raise Http404('No workspace logo is set.')
+    return _private_image_response(branding.company_logo, 'workspace logo')

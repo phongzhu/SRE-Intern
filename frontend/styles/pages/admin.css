@@ -75,6 +75,9 @@ body.portal-admin-authenticated {
 
 #branding,
 #user-tools { float: none; }
+.admin-brand-logo { width:132px; height:42px; flex:none; }
+.admin-brand-logo-custom { width:auto; max-width:132px; height:42px; object-fit:contain; }
+.admin-brand-logo-default { object-fit:cover; object-position:center; }
 
 #branding h1 { margin: 0; font-size: 1rem; font-weight: 750; }
 

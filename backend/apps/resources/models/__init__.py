@@ -14,6 +14,22 @@ def resource_document_path(instance, filename):
     return f'resources/{uuid4().hex}/{Path(filename).name}'
 
 
+class ResourceType(models.Model):
+    class ContentKind(models.TextChoices):
+        GUIDE = 'guide', 'Text instructions'
+        DOCUMENT = 'document', 'Uploaded file'
+        LINK = 'link', 'Web address'
+
+    name = models.CharField(max_length=60, unique=True)
+    content_kind = models.CharField(max_length=12, choices=ContentKind.choices)
+
+    class Meta:
+        ordering = ('name',)
+
+    def __str__(self):
+        return self.name
+
+
 class Resource(models.Model):
     class Kind(models.TextChoices):
         GUIDE = 'guide', 'Guide'
@@ -22,6 +38,7 @@ class Resource(models.Model):
 
     title = models.CharField(max_length=180)
     description = models.CharField(max_length=300, blank=True)
+    resource_type = models.CharField(max_length=60, default='')
     kind = models.CharField(max_length=12, choices=Kind.choices)
     guide = models.TextField(blank=True)
     document = models.FileField(
@@ -50,6 +67,11 @@ class Resource(models.Model):
     @property
     def document_name(self):
         return Path(self.document.name).name if self.document else ''
+
+    def save(self, *args, **kwargs):
+        if not self.resource_type.strip() and self.kind:
+            self.resource_type = self.get_kind_display()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title

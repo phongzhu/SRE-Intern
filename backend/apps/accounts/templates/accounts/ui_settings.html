@@ -1,84 +1,668 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Profile &amp; UI settings | SRE Intern Portal{% endblock %}
+{% block scripts %}<script src="{% static 'js/settings-color-wheel.js' %}?v=20261208-brand-tabs" defer></script><script src="{% static 'js/settings-character.js' %}?v=20261209-vector-articulation-8" defer></script>{% endblock %}
 {% block content %}
-<div class="settings-heading">
-    <div>
-        <p class="eyebrow">MAKE IT YOURS</p>
-        <h1>Profile &amp; UI settings</h1>
-        <p class="lead">Choose how your name, colors, and text appear in your workspace.</p>
-    </div>
+<div class="profile-settings-page" data-active-tab="{{ active_tab }}">
+    <section class="profile-showcase" style="--profile-primary: {{ user.primary_color }}; --profile-secondary: {{ user.secondary_color }}" aria-labelledby="profile-showcase-name">
+        <div class="profile-showcase-cover" aria-hidden="true"></div>
+        <div class="profile-showcase-content">
+            <div class="profile-showcase-avatar" aria-label="Profile picture">
+                {% if user.avatar %}<img src="{% url 'accounts:avatar' %}" alt="">
+                {% else %}<span>{{ user.first_name|default:user.username|first|upper }}</span>{% endif %}
+            </div>
+            <div class="profile-showcase-identity">
+                <span class="profile-showcase-kicker">SRE INTERN WORKSPACE</span>
+                <h1 id="profile-showcase-name">{{ user.get_full_name|default:user.username }}</h1>
+                <p>{{ user.email }}</p>
+            </div>
+            <dl class="profile-showcase-stats">
+                <div><dt>Account</dt><dd><span class="profile-status-dot"></span> Active</dd></div>
+                <div><dt>Member since</dt><dd>{{ user.date_joined|date:"M Y" }}</dd></div>
+                <div><dt>Username</dt><dd>{{ user.username }}</dd></div>
+            </dl>
+        </div>
+        <button class="profile-edit-button" type="button" data-edit-profile aria-label="Edit profile" title="Edit profile">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true" focusable="false">
+                <path d="m14.2 5.8 4 4M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </section>
+    <div class="profile-preview-swap" data-profile-preview-swap hidden></div>
+    {% if form.errors %}<div class="notice notice-error" role="alert" data-dialog-trigger data-dialog-kind="error" data-dialog-title="Check your settings" data-dialog-message="Please review the highlighted fields before saving.">Please review the highlighted fields before saving.</div>{% endif %}
+
+    <form id="profile-settings" class="profile-settings-form" method="post" enctype="multipart/form-data" data-settings-form>
+        {% csrf_token %}
+        <input type="hidden" name="active_tab" value="{{ active_tab }}" data-active-tab-input>
+        <div class="settings-tabbar">
+            <nav class="settings-tabs" role="tablist" aria-label="Profile settings sections">
+                <button id="tab-profile" class="settings-tab" type="button" role="tab" data-settings-tab="profile" aria-controls="panel-profile" aria-selected="false" tabindex="-1"><span aria-hidden="true">◎</span> Personal profile</button>
+                {% if can_manage_branding %}<button id="tab-workspace" class="settings-tab" type="button" role="tab" data-settings-tab="workspace" aria-controls="panel-workspace" aria-selected="false" tabindex="-1"><span aria-hidden="true">▧</span> Workspace branding</button>{% endif %}
+                <button id="tab-appearance" class="settings-tab" type="button" role="tab" data-settings-tab="appearance" aria-controls="panel-appearance" aria-selected="false" tabindex="-1"><span aria-hidden="true">◉</span> Appearance &amp; UI</button>
+                <button id="tab-character" class="settings-tab" type="button" role="tab" data-settings-tab="character" aria-controls="panel-character" aria-selected="false" tabindex="-1"><span aria-hidden="true">✦</span> Companion character</button>
+                <button id="tab-security" class="settings-tab" type="button" role="tab" data-settings-tab="security" aria-controls="panel-security" aria-selected="false" tabindex="-1"><span aria-hidden="true">◇</span> Security &amp; sessions</button>
+            </nav>
+            <div class="settings-actions settings-tab-actions" data-settings-actions {% if not form.errors %}hidden{% endif %}>
+                <button class="button" type="submit" data-save-button><span aria-hidden="true">▣</span> Save changes</button>
+            </div>
+        </div>
+        <div class="settings-workspace" data-settings-workspace>
+            <div class="settings-tab-panels">
+                <section id="panel-profile" class="panel settings-panel settings-tab-panel" role="tabpanel" aria-labelledby="tab-profile" data-settings-panel="profile" tabindex="0" hidden>
+                    <div class="settings-panel-heading"><span class="settings-step">01</span><div class="settings-panel-heading-copy"><h2>Personal profile</h2><p class="muted">Your name and profile picture are used in the portal.</p></div><button class="button button-quiet profile-view-button" type="button" data-view-profile>Back to profile</button></div>
+                    <div class="profile-editor settings-profile-editor">
+                        <div class="profile-preview" aria-label="Profile picture preview" data-profile-preview>
+                            {% if user.avatar %}<img src="{% url 'accounts:avatar' %}" alt="" class="profile-preview-image">
+                            {% else %}<span class="profile-preview-initial" data-profile-initial>{{ user.first_name|default:user.username|first|upper }}</span>{% endif %}
+                        </div>
+                        <div class="profile-upload">
+                            <label>Profile picture</label>
+                            <div class="upload-control">
+                                <label class="upload-button" for="id_avatar">Upload photo</label>
+                                {{ form.avatar }}
+                                <span class="upload-filename" data-avatar-filename aria-live="polite">{% if user.avatar %}Current photo{% else %}No photo selected{% endif %}</span>
+                            </div>
+                            {% for error in form.avatar.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                            <span class="helptext">JPG, PNG, or WebP. Maximum 2 MB.</span>
+                            {% if user.avatar %}<label class="remove-avatar-option" data-confirm-change="Remove your current profile picture?" data-confirm-title="Remove profile picture">{{ form.remove_avatar }}<span>Remove current photo</span></label>{% endif %}
+                        </div>
+                    </div>
+                    <div class="settings-fields name-fields">
+                        <div class="settings-field">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
+                        <div class="settings-field">{{ form.middle_name.label_tag }}{{ form.middle_name }}{{ form.middle_name.errors }}</div>
+                        <div class="settings-field">{{ form.last_name.label_tag }}{{ form.last_name }}{{ form.last_name.errors }}</div>
+                        <div class="settings-field">{{ form.suffix.label_tag }}{{ form.suffix }}{{ form.suffix.errors }}</div>
+                    </div>
+                    <div class="settings-inline-note"><span class="settings-note-mark">i</span><span>Your account email is <strong>{{ user.email }}</strong>. Contact an administrator if it needs to change.</span></div>
+                </section>
+
+                {% if can_manage_branding %}<section id="panel-workspace" class="panel settings-panel settings-tab-panel" role="tabpanel" aria-labelledby="tab-workspace" data-settings-panel="workspace" tabindex="0" hidden>
+                    <div class="settings-panel-heading"><span class="settings-step">02</span><div><h2>Workspace branding</h2><p class="muted">Choose the company mark shown in your portal header.</p></div></div>
+                    <div class="company-branding-card logo-editor-card">
+                        <div class="logo-editor-preview-column">
+                            <span class="logo-editor-label">LOGO PREVIEW</span>
+                            <div class="company-logo-preview logo-preview-stage" id="company-logo-preview" data-default-logo-src="{% static 'images/etap-logo.png' %}">
+                                {% if user.company_logo %}<img src="{% url 'accounts:company_logo' %}" alt="Current company logo" class="company-logo-image">
+                                {% else %}<img src="{% static 'images/etap-logo.png' %}" alt="Default eTap company logo" class="company-logo-image company-logo-default">{% endif %}
+                            </div>
+                            <span class="logo-preview-caption">Portal header · transparent canvas</span>
+                        </div>
+                        <div class="profile-upload logo-editor-controls">
+                            <label class="logo-field-label" for="id_company_logo">Company logo</label>
+                            <div class="upload-control">
+                                <label class="upload-button" for="id_company_logo">Upload logo</label>
+                                {{ form.company_logo }}
+                                <span class="upload-filename" data-company-logo-filename aria-live="polite">{% if user.company_logo %}Current logo{% else %}No logo selected{% endif %}</span>
+                            </div>
+                            {% for error in form.company_logo.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                            <span class="helptext">PNG, JPG, or WebP · up to 2 MB · maximum 4096 × 4096 pixels.</span>
+                            <div class="logo-action-row">
+                                <button class="button button-quiet logo-open-editor" type="button" data-logo-open {% if not user.company_logo %}disabled{% endif %}>Edit logo</button>
+                                <span class="logo-editor-message" data-logo-status aria-live="polite">{% if user.company_logo %}Your current logo is ready to edit.{% else %}Upload a logo to preview and edit it.{% endif %}</span>
+                            </div>
+                            {% if user.company_logo %}<label class="remove-avatar-option logo-reset-option" data-confirm-change="Reset the company logo to the default eTap logo?" data-confirm-title="Reset company logo">{{ form.remove_company_logo }}<span>Reset to the eTap logo</span></label>{% endif %}
+                        </div>
+                    </div>
+                    <dialog class="logo-edit-dialog" data-logo-dialog aria-labelledby="logo-dialog-title">
+                        <div class="logo-dialog-shell">
+                            <header class="logo-dialog-header">
+                                <div><span class="logo-editor-label">WORKSPACE BRANDING</span><h2 id="logo-dialog-title">Edit company logo</h2><p>Choose how the image fits, adjust its scale, or remove a flat background.</p></div>
+                                <button class="logo-dialog-close" type="button" data-logo-cancel aria-label="Close logo editor">×</button>
+                            </header>
+                            <div class="logo-dialog-content">
+                                <div class="logo-dialog-preview-column">
+                                    <span class="logo-editor-label">LIVE PREVIEW</span>
+                                    <div class="logo-dialog-preview logo-preview-stage"><canvas width="600" height="260" data-logo-canvas aria-label="Edited company logo preview"></canvas></div>
+                                    <span class="logo-preview-caption">Previewed in the portal header frame</span>
+                                </div>
+                                <div class="logo-dialog-controls">
+                                    <fieldset class="logo-mode-fieldset">
+                                        <legend>Fit and crop</legend>
+                                        <label class="logo-mode-option"><input type="radio" name="logo-fit-mode" value="fit" data-logo-mode checked><span><strong>Fit</strong><small>Show the whole logo</small></span></label>
+                                        <label class="logo-mode-option"><input type="radio" name="logo-fit-mode" value="crop" data-logo-mode><span><strong>Crop</strong><small>Fill the header frame</small></span></label>
+                                    </fieldset>
+                                    <div class="logo-range-row logo-scale-row"><label for="logo-scale">Scale</label><input id="logo-scale" type="range" min="50" max="200" value="100" data-logo-scale><output data-logo-scale-value>100%</output></div>
+                                    <fieldset class="logo-position-controls">
+                                        <legend>Position</legend>
+                                        <div class="logo-range-row"><label for="logo-position-x">Horizontal</label><input id="logo-position-x" type="range" min="-100" max="100" value="0" data-logo-position-x><output data-logo-position-x-value>0</output></div>
+                                        <div class="logo-range-row"><label for="logo-position-y">Vertical</label><input id="logo-position-y" type="range" min="-100" max="100" value="0" data-logo-position-y><output data-logo-position-y-value>0</output></div>
+                                    </fieldset>
+                                    <label class="logo-option logo-background-choice"><input type="checkbox" data-logo-remove-background><span><strong>Remove solid background</strong><small>Best for plain white or single-color backgrounds.</small></span></label>
+                                    <div class="logo-range-row" data-logo-sensitivity-row hidden><label for="logo-sensitivity">Strength</label><input id="logo-sensitivity" type="range" min="8" max="90" value="32" data-logo-sensitivity><output data-logo-sensitivity-value>32</output></div>
+                                </div>
+                            </div>
+                            <p class="logo-dialog-message" data-logo-dialog-message aria-live="polite">The original upload stays unchanged until you apply the edit.</p>
+                            <footer class="logo-dialog-actions"><button class="button button-quiet" type="button" data-logo-cancel>Cancel</button><button class="button" type="button" data-logo-apply>Apply edit</button></footer>
+                        </div>
+                    </dialog>
+                    <div class="settings-fields workspace-brand-fields">
+                        <div class="settings-field">{{ form.website_name.label_tag }}{{ form.website_name }}{{ form.website_name.errors }}</div>
+                        <div class="settings-field">{{ form.website_tagline.label_tag }}{{ form.website_tagline }}{{ form.website_tagline.errors }}</div>
+                    </div>
+                    <div class="settings-inline-note"><span class="settings-note-mark">✓</span><span>Logo, website name, and tagline are saved as workspace branding and shown on the sign-in page and throughout the portal.</span></div>
+                </section>{% endif %}
+
+                <section id="panel-appearance" class="panel settings-panel settings-tab-panel" role="tabpanel" aria-labelledby="tab-appearance" data-settings-panel="appearance" tabindex="0" hidden>
+                    <div class="settings-panel-heading"><span class="settings-step">03</span><div><h2>Appearance &amp; UI</h2><p class="muted">Tune the colors and typography used across your portal.</p></div></div>
+                    <div class="settings-fields appearance-fields">
+                      <section class="appearance-group" aria-labelledby="appearance-colors-title">
+                        <div class="settings-subsection-heading"><h3 id="appearance-colors-title">Color palette</h3><p>Set the main colors and page canvas for your workspace.</p></div>
+                        <div class="appearance-color-grid">
+                        <div class="settings-field color-picker-field">
+                            <span class="settings-color-label">Primary color</span>
+                            <div class="color-picker" data-color-picker data-color-field="primary_color">
+                                <canvas class="color-wheel" width="220" height="220" role="slider" tabindex="0" aria-label="Primary color hue and saturation wheel"></canvas>
+                                <div class="color-picker-controls">
+                                    <label for="primary_color_hex">Hex color</label>
+                                    <input class="color-hex-input" id="primary_color_hex" data-color-hex type="text" inputmode="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" required value="{{ form.primary_color.value|default:'#293766' }}" autocomplete="off" spellcheck="false">
+                                    <label for="primary_color_lightness">Lightness</label>
+                                    <input class="color-lightness" id="primary_color_lightness" data-color-lightness type="range" min="18" max="82" value="50">
+                                </div>
+                            </div>
+                            {{ form.primary_color }}{{ form.primary_color.errors }}
+                        </div>
+                        <div class="settings-field color-picker-field">
+                            <span class="settings-color-label">Secondary color</span>
+                            <div class="color-picker" data-color-picker data-color-field="secondary_color">
+                                <canvas class="color-wheel" width="220" height="220" role="slider" tabindex="0" aria-label="Secondary color hue and saturation wheel"></canvas>
+                                <div class="color-picker-controls">
+                                    <label for="secondary_color_hex">Hex color</label>
+                                    <input class="color-hex-input" id="secondary_color_hex" data-color-hex type="text" inputmode="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" required value="{{ form.secondary_color.value|default:'#0b56c3' }}" autocomplete="off" spellcheck="false">
+                                    <label for="secondary_color_lightness">Lightness</label>
+                                    <input class="color-lightness" id="secondary_color_lightness" data-color-lightness type="range" min="18" max="82" value="50">
+                                </div>
+                            </div>
+                            {{ form.secondary_color }}{{ form.secondary_color.errors }}
+                            <span class="helptext">Use the wheel or enter a hex code.</span>
+                        </div>
+                        <div class="settings-field color-picker-field">
+                            <span class="settings-color-label">Page background</span>
+                            <div class="color-picker" data-color-picker data-color-field="background_color">
+                                <canvas class="color-wheel" width="220" height="220" role="slider" tabindex="0" aria-label="Page background hue and saturation wheel"></canvas>
+                                <div class="color-picker-controls">
+                                    <label for="background_color_hex">Hex color</label>
+                                    <input class="color-hex-input" id="background_color_hex" data-color-hex type="text" inputmode="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" required value="{{ form.background_color.value|default:'#ffffff' }}" autocomplete="off" spellcheck="false">
+                                    <label for="background_color_lightness">Lightness</label>
+                                    <input class="color-lightness" id="background_color_lightness" data-color-lightness type="range" min="18" max="100" value="100">
+                                </div>
+                            </div>
+                            {{ form.background_color }}{{ form.background_color.errors }}
+                            <span class="helptext">Sets the page canvas in Light mode. Dark mode uses a dark page background.</span>
+                        </div>
+                        </div>
+                      </section>
+                      <section class="appearance-group" aria-labelledby="appearance-type-title">
+                        <div class="settings-subsection-heading"><h3 id="appearance-type-title">Theme and typography</h3><p>Choose how the portal reads across your devices.</p></div>
+                        <div class="appearance-type-grid">
+                        <div class="settings-field">{{ form.theme_mode.label_tag }}{{ form.theme_mode }}{{ form.theme_mode.errors }}<span class="helptext">Applies across the portal and is saved with your preferences.</span></div>
+                        <div class="settings-field">{{ form.font_size.label_tag }}{{ form.font_size }}{{ form.font_size.errors }}</div>
+                        <div class="settings-field">{{ form.heading_font.label_tag }}{{ form.heading_font }}{{ form.heading_font.errors }}</div>
+                        <div class="settings-field">{{ form.body_font.label_tag }}{{ form.body_font }}{{ form.body_font.errors }}</div>
+                        </div>
+                      </section>
+                    </div>
+                </section>
+
+                <section id="panel-character" class="panel settings-panel settings-tab-panel character-settings-panel" role="tabpanel" aria-labelledby="tab-character" data-settings-panel="character" tabindex="0" hidden>
+                    <div class="settings-panel-heading"><span class="settings-step">04</span><div><h2>Companion character</h2><p class="muted">Preview eTap SRE’s poses and learn how the workspace companion helps.</p></div></div>
+                    <div class="character-settings-layout">
+                        <section class="character-preview" aria-label="Animated eTap SRE preview" data-character-preview data-pose-base="{% static 'images/chibi/' %}">
+                            <div class="character-preview-stage">
+                                <span class="character-preview-kicker">POSE PREVIEW</span>
+                                <div class="character-preview-sprite-host" data-character-sprite-host><img class="character-preview-sprite" src="{% static 'images/chibi/etap-chibi-idle.svg' %}?v=20261209-mouth-fix-1" alt="eTap SRE standing with a friendly expression" width="512" height="512" data-character-sprite></div>
+                                <p class="character-preview-caption" data-character-caption>Idle <span>•</span> Ready when you are</p>
+                            </div>
+                            <div class="character-preview-controls">
+                                <div class="character-pose-list" role="group" aria-label="Choose a mascot pose">
+                                    <button type="button" data-character-pose="idle" aria-pressed="true">Idle</button>
+                                    <button type="button" data-character-pose="wave" aria-pressed="false">Wave</button>
+                                    <button type="button" data-character-pose="walk" aria-pressed="false">Walk</button>
+                                    <button type="button" data-character-pose="think" aria-pressed="false">Think</button>
+                                    <button type="button" data-character-pose="alert" aria-pressed="false">Alert</button>
+                                    <button type="button" data-character-pose="celebrate" aria-pressed="false">Celebrate</button>
+                                </div>
+                                <button class="button button-quiet character-autoplay" type="button" data-character-autoplay aria-pressed="true">Pause preview</button>
+                            </div>
+                        </section>
+                        <section class="character-guide" aria-labelledby="character-guide-title">
+                            <h3 id="character-guide-title">Your workspace companion</h3>
+                            <p>eTap SRE lives in the lower corner of the portal. Select the mascot to open its assistant panel and use the shortcuts to reach resources or appearance settings.</p>
+                            <h4>What each pose means</h4>
+                            <dl class="character-pose-guide">
+                                <div><dt>Idle</dt><dd>Waiting in the workspace.</dd></div>
+                                <div><dt>Wave</dt><dd>Greeting you or opening the assistant.</dd></div>
+                                <div><dt>Walk</dt><dd>Moving toward a shortcut destination.</dd></div>
+                                <div><dt>Think</dt><dd>Reviewing a confirmation or notice.</dd></div>
+                                <div><dt>Alert</dt><dd>Highlighting an error that needs attention.</dd></div>
+                                <div><dt>Celebrate</dt><dd>Marking a successful action.</dd></div>
+                            </dl>
+                            <p class="character-guide-note">The companion is a visual guide with quick links. It does not read or answer free-form questions.</p>
+                        </section>
+                    </div>
+                </section>
+
+                <section id="panel-security" class="panel settings-panel settings-tab-panel" role="tabpanel" aria-labelledby="tab-security" data-settings-panel="security" tabindex="0" hidden>
+                    <div class="settings-panel-heading"><span class="settings-step">05</span><div><h2>Security &amp; sessions</h2><p class="muted">Review your account access and password options.</p></div></div>
+                    <div class="security-summary">
+                        <div class="security-summary-icon" aria-hidden="true">✓</div>
+                        <div><strong>Account is active</strong><span>You are signed in as {{ user.username }}.</span></div>
+                    </div>
+                    <div class="security-detail-row"><div><strong>Email address</strong><span>{{ user.email }}</span></div><span class="settings-status-pill">Account email</span></div>
+                    <div class="security-detail-row"><div><strong>Password</strong><span>Change your password at any time.</span></div><a class="button button-quiet" href="{% url 'accounts:password_change' %}">Change password</a></div>
+                    <div class="settings-inline-note"><span class="settings-note-mark">i</span><span>Use Log out in the sidebar to end this browser session.</span></div>
+                </section>
+            </div>
+
+            <aside class="settings-preview-rail" aria-label="Live appearance preview" data-settings-preview hidden>
+                <section class="settings-preview-card">
+                    <div class="settings-preview-heading"><div><span class="settings-preview-kicker">LIVE PREVIEW</span><strong>eTap Portal</strong></div><span class="preview-live-pill"><span></span> Updates live</span></div>
+                    <article class="workspace-preview">
+                        <header class="workspace-preview-header">
+                            <img class="workspace-preview-logo{% if not user.company_logo %} workspace-preview-logo-default{% endif %}" data-preview-company-logo src="{% if user.company_logo %}{% url 'accounts:company_logo' %}{% else %}{% static 'images/etap-logo.png' %}{% endif %}" alt="Company logo">
+                            <span data-preview-website-name>{{ user.website_name|default:'Intern Portal' }}</span><small>Intern</small>
+                        </header>
+                        <div class="workspace-preview-user">
+                            <span class="workspace-preview-avatar" data-preview-avatar>{% if user.avatar %}<img src="{% url 'accounts:avatar' %}" alt="">{% else %}{{ user.first_name|default:user.username|first|upper }}{% endif %}</span>
+                            <span><strong data-preview-name>{{ user.get_full_name|default:user.username }}</strong><small data-preview-website-tagline>{{ user.website_tagline|default:'eTap internship workspace' }}</small></span>
+                        </div>
+                        <div class="workspace-preview-content"><span class="preview-card-label">WEEKLY SPRINT CHECK-IN</span><h3>A workspace that feels like yours</h3><p>Your selected colors and typography are previewed here.</p><div class="workspace-preview-actions"><span>Preview button</span><span>View report</span></div></div>
+                    </article>
+                    <div class="preview-theme-row"><strong>Theme preview</strong><span>Colors &amp; typography</span></div>
+                    <div class="preview-theme-swatches"><span class="preview-primary-swatch" title="Primary color"></span><span class="preview-secondary-swatch" title="Secondary color"></span><span class="preview-background-swatch" title="Page background"></span><span class="preview-text-sample">Aa</span><span class="preview-heading-sample">Aa</span></div>
+                </section>
+            </aside>
+        </div>
+    </form>
 </div>
-
-{% if form.errors %}<div class="notice notice-error" role="alert">Please fix the highlighted fields and save again.</div>{% endif %}
-<form class="settings-layout" method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    <div class="settings-column">
-        <section class="panel settings-panel" aria-labelledby="profile-title">
-            <div class="settings-panel-heading"><span class="settings-step">01</span><div><h2 id="profile-title">Your profile</h2><p class="muted">Update the name shown around the portal and your profile picture.</p></div></div>
-            <div class="profile-editor">
-                <div class="profile-preview" aria-label="Current profile picture">
-                    {% if user.avatar %}<img src="{% url 'accounts:avatar' %}" alt="" class="profile-preview-image">
-                    {% else %}<span class="profile-preview-initial">{{ user.first_name|default:user.username|first|upper }}</span>{% endif %}
-                </div>
-                <div class="profile-upload"><label for="id_avatar">Profile picture</label>{{ form.avatar }}{% for error in form.avatar.errors %}<span class="field-error">{{ error }}</span>{% endfor %}<span class="helptext">JPG, PNG, or WebP. Maximum 2 MB.</span>{% if user.avatar %}<label class="remove-avatar-option">{{ form.remove_avatar }}<span>Remove current picture</span></label>{% endif %}</div>
-            </div>
-            <div class="settings-fields name-fields">
-                <div class="settings-field">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
-                <div class="settings-field">{{ form.middle_name.label_tag }}{{ form.middle_name }}{{ form.middle_name.errors }}</div>
-                <div class="settings-field">{{ form.last_name.label_tag }}{{ form.last_name }}{{ form.last_name.errors }}</div>
-                <div class="settings-field">{{ form.suffix.label_tag }}{{ form.suffix }}{{ form.suffix.errors }}</div>
-            </div>
-        </section>
-
-        <section class="panel settings-panel" aria-labelledby="appearance-title">
-            <div class="settings-panel-heading"><span class="settings-step">02</span><div><h2 id="appearance-title">Appearance</h2><p class="muted">These settings are saved to your account and follow you between sessions.</p></div></div>
-            <div class="settings-fields appearance-fields">
-                <div class="settings-field">{{ form.color_scheme.label_tag }}{{ form.color_scheme }}{{ form.color_scheme.errors }}<span class="helptext">Only the official palette is available: navy #293766, blue #0b56c3, and white #ffffff.</span></div>
-                <div class="settings-field">{{ form.font_size.label_tag }}{{ form.font_size }}{{ form.font_size.errors }}</div>
-                <div class="settings-field">{{ form.heading_font.label_tag }}{{ form.heading_font }}{{ form.heading_font.errors }}</div>
-                <div class="settings-field">{{ form.body_font.label_tag }}{{ form.body_font }}{{ form.body_font.errors }}</div>
-            </div>
-            <div class="settings-preview" aria-live="polite">
-                <span class="settings-preview-kicker">LIVE PREVIEW</span>
-                <h3>A workspace that feels like yours</h3>
-                <p>Your selected colors and typography are previewed here before you save.</p>
-                <span class="settings-preview-button">Preview button</span>
-            </div>
-        </section>
-        <div class="settings-actions"><a class="button button-quiet" href="{% url 'dashboard' %}">Cancel</a><button class="button" type="submit">Save preferences</button></div>
-    </div>
-</form>
 <script>
     (() => {
         const body = document.body;
-        const controls = {
-            color_scheme: 'colorScheme',
-            font_size: 'fontSize',
-            heading_font: 'headingFont',
-            body_font: 'bodyFont',
+        const form = document.querySelector('[data-settings-form]');
+        const saveActions = form?.querySelector('[data-settings-actions]');
+        const saveButton = form?.querySelector('[data-save-button]');
+        const forceSave = Boolean(saveActions && !saveActions.hidden);
+        const initialFormState = form ? getFormState() : '';
+        function getFormState() {
+            return JSON.stringify(Array.from(form.elements)
+                .filter((field) => field.name && !['csrfmiddlewaretoken', 'active_tab'].includes(field.name)
+                    && !field.disabled && !['submit', 'button', 'reset'].includes(field.type))
+                .map((field) => {
+                    if (field.type === 'file') {
+                        return [field.name, Array.from(field.files || []).map((file) => [file.name, file.size, file.lastModified])];
+                    }
+                    if (field.type === 'checkbox' || field.type === 'radio') return [field.name, field.checked];
+                    return [field.name, field.value];
+                }));
+        }
+        const updateSaveVisibility = () => {
+            if (saveActions) saveActions.hidden = !forceSave && getFormState() === initialFormState;
         };
+
+        const tabs = [...document.querySelectorAll('[data-settings-tab]')];
+        const panels = [...document.querySelectorAll('[data-settings-panel]')];
+        const activeTabInput = document.querySelector('[data-active-tab-input]');
+        const previewRail = document.querySelector('[data-settings-preview]');
+        const previewCard = document.querySelector('.settings-preview-card');
+        const previewSlot = document.querySelector('[data-profile-preview-swap]');
+        const profileShowcase = document.querySelector('.profile-showcase');
+        let editingProfile = false;
+        const selectTab = (name, focus = false, editProfile = false) => {
+            const tab = tabs.find((item) => item.dataset.settingsTab === name) || tabs[0];
+            if (!tab) return;
+            editingProfile = tab.dataset.settingsTab === 'profile' && editProfile;
+            tabs.forEach((item) => {
+                const selected = item === tab;
+                item.setAttribute('aria-selected', String(selected));
+                item.tabIndex = selected ? 0 : -1;
+            });
+            panels.forEach((panel) => {
+                panel.hidden = panel.dataset.settingsPanel !== tab.dataset.settingsTab
+                    || (panel.dataset.settingsPanel === 'profile' && !editingProfile);
+            });
+            const usePreviewAsShowcase = ['workspace', 'appearance'].includes(tab.dataset.settingsTab);
+            if (profileShowcase) profileShowcase.hidden = usePreviewAsShowcase || editingProfile;
+            if (previewSlot && previewCard && previewRail) {
+                if (usePreviewAsShowcase) {
+                    previewSlot.append(previewCard);
+                    previewSlot.hidden = false;
+                    previewCard.classList.add('settings-preview-hero');
+                } else {
+                    previewRail.prepend(previewCard);
+                    previewCard.classList.remove('settings-preview-hero');
+                    previewSlot.hidden = true;
+                }
+            }
+            if (previewRail) previewRail.hidden = true;
+            if (activeTabInput) activeTabInput.value = tab.dataset.settingsTab;
+            if (focus) tab.focus();
+        };
+        document.querySelector('[data-edit-profile]')?.addEventListener('click', () => {
+            selectTab('profile', false, true);
+            document.querySelector('[data-settings-panel="profile"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('id_first_name')?.focus({ preventScroll: true });
+        });
+        document.querySelector('[data-view-profile]')?.addEventListener('click', () => {
+            selectTab('profile');
+            profileShowcase?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        tabs.forEach((tab) => tab.addEventListener('click', () => selectTab(tab.dataset.settingsTab)));
+        document.querySelector('[role="tablist"]')?.addEventListener('keydown', (event) => {
+            const current = tabs.indexOf(document.activeElement);
+            let next = current;
+            if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+            else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = tabs.length - 1;
+            else return;
+            event.preventDefault();
+            selectTab(tabs[next].dataset.settingsTab, true);
+        });
+        selectTab(document.querySelector('.profile-settings-page')?.dataset.activeTab || 'profile');
+
+        const controls = { font_size: 'fontSize', heading_font: 'headingFont', body_font: 'bodyFont' };
         Object.entries(controls).forEach(([field, attribute]) => {
             const control = document.getElementById(`id_${field}`);
             if (!control) return;
-            control.addEventListener('change', () => { body.dataset[attribute] = control.value; });
+            const update = () => { body.dataset[attribute] = control.value; };
+            control.addEventListener('input', update);
+            control.addEventListener('change', update);
         });
 
+        const nameInputs = ['first_name', 'middle_name', 'last_name', 'suffix'].map((name) => document.getElementById(`id_${name}`)).filter(Boolean);
+        const previewName = document.querySelector('[data-preview-name]');
+        const updateName = () => {
+            const name = nameInputs.map((input) => input.value.trim()).filter(Boolean).join(' ');
+            if (previewName) previewName.textContent = name || '{{ user.username|escapejs }}';
+        };
+        nameInputs.forEach((input) => input.addEventListener('input', updateName));
+
+        const websiteNameInput = document.getElementById('id_website_name');
+        const websiteTaglineInput = document.getElementById('id_website_tagline');
+        const websiteNameTargets = [document.querySelector('[data-preview-website-name]'), document.querySelector('[data-brand-website-name]')].filter(Boolean);
+        const websiteTaglineTargets = [document.querySelector('[data-preview-website-tagline]'), document.querySelector('[data-brand-website-tagline]')].filter(Boolean);
+        websiteNameInput?.addEventListener('input', () => websiteNameTargets.forEach((target) => { target.textContent = websiteNameInput.value.trim() || 'Intern Portal'; }));
+        websiteTaglineInput?.addEventListener('input', () => websiteTaglineTargets.forEach((target) => { target.textContent = websiteTaglineInput.value.trim() || 'eTap internship workspace'; }));
+
         const avatarInput = document.getElementById('id_avatar');
-        const avatarPreview = document.querySelector('.profile-preview');
-        let previewUrl = null;
-        if (avatarInput && avatarPreview) {
-            avatarInput.addEventListener('change', () => {
-                const file = avatarInput.files && avatarInput.files[0];
-                if (!file) return;
-                if (previewUrl) URL.revokeObjectURL(previewUrl);
-                previewUrl = URL.createObjectURL(file);
-                const image = document.createElement('img');
-                image.className = 'profile-preview-image';
-                image.alt = 'Selected profile picture preview';
-                image.src = previewUrl;
-                avatarPreview.replaceChildren(image);
-            });
+        const avatarPreview = document.querySelector('[data-profile-preview]');
+        const avatarFilename = document.querySelector('[data-avatar-filename]');
+        const previewAvatar = document.querySelector('[data-preview-avatar]');
+        let avatarObjectUrl = null;
+        if (avatarInput) avatarInput.addEventListener('change', () => {
+            const file = avatarInput.files && avatarInput.files[0];
+            if (!file) return;
+            if (avatarFilename) avatarFilename.textContent = file.name;
+            if (avatarObjectUrl) URL.revokeObjectURL(avatarObjectUrl);
+            avatarObjectUrl = URL.createObjectURL(file);
+            const image = document.createElement('img');
+            image.className = 'profile-preview-image';
+            image.alt = 'Selected profile picture preview';
+            image.src = avatarObjectUrl;
+            avatarPreview?.replaceChildren(image);
+            if (previewAvatar) {
+                const previewImage = image.cloneNode();
+                previewImage.className = '';
+                previewAvatar.replaceChildren(previewImage);
+            }
+        });
+
+        const logoInput = document.getElementById('id_company_logo');
+        const logoPreview = document.getElementById('company-logo-preview');
+        const logoFilename = document.querySelector('[data-company-logo-filename]');
+        const logoStatus = document.querySelector('[data-logo-status]');
+        const previewLogo = document.querySelector('[data-preview-company-logo]');
+        const logoDialog = document.querySelector('[data-logo-dialog]');
+        const logoOpenButton = document.querySelector('[data-logo-open]');
+        const logoApplyButton = document.querySelector('[data-logo-apply]');
+        const logoCancelButtons = document.querySelectorAll('[data-logo-cancel]');
+        const logoModes = [...document.querySelectorAll('[data-logo-mode]')];
+        const scaleControl = document.querySelector('[data-logo-scale]');
+        const scaleValue = document.querySelector('[data-logo-scale-value]');
+        const positionXControl = document.querySelector('[data-logo-position-x]');
+        const positionYControl = document.querySelector('[data-logo-position-y]');
+        const positionXValue = document.querySelector('[data-logo-position-x-value]');
+        const positionYValue = document.querySelector('[data-logo-position-y-value]');
+        const removeBackground = document.querySelector('[data-logo-remove-background]');
+        const sensitivityControl = document.querySelector('[data-logo-sensitivity]');
+        const sensitivityRow = document.querySelector('[data-logo-sensitivity-row]');
+        const logoMessage = document.querySelector('[data-logo-dialog-message]');
+        const logoCanvas = document.querySelector('[data-logo-canvas]');
+        let sourceLogo = null;
+        let sourceLogoUrl = null;
+
+        const showPreviewUnavailable = () => {
+            const placeholder = document.createElement('span');
+            placeholder.className = 'logo-preview-placeholder';
+            placeholder.textContent = 'Could not load this logo. Upload another image to replace it.';
+            logoPreview?.replaceChildren(placeholder);
+        };
+        const enableLogoEditing = () => {
+            if (logoOpenButton) logoOpenButton.disabled = false;
+        };
+        const currentLogoImage = logoPreview?.querySelector('img');
+        if (currentLogoImage) {
+            currentLogoImage.addEventListener('error', showPreviewUnavailable, { once: true });
+            currentLogoImage.addEventListener('load', () => {
+                if (logoInput?.files?.length) return;
+                sourceLogo = currentLogoImage;
+                enableLogoEditing();
+            }, { once: true });
+            if (currentLogoImage.complete && currentLogoImage.naturalWidth) {
+                sourceLogo = currentLogoImage;
+                enableLogoEditing();
+            } else if (currentLogoImage.complete) showPreviewUnavailable();
         }
+
+        const processFlatBackground = (context, tolerance) => {
+            const { width, height } = logoCanvas;
+            const image = context.getImageData(0, 0, width, height);
+            const pixels = image.data;
+            const visited = new Uint8Array(width * height);
+            const stack = new Int32Array(width * height);
+            const seeds = [];
+            for (let x = 0; x < width; x += 8) {
+                seeds.push(x, (height - 1) * width + x);
+            }
+            for (let y = 0; y < height; y += 8) {
+                seeds.push(y * width, y * width + width - 1);
+            }
+            for (const seed of seeds) {
+                if (visited[seed] || pixels[seed * 4 + 3] < 245) continue;
+                const color = [pixels[seed * 4], pixels[seed * 4 + 1], pixels[seed * 4 + 2]];
+                let stackSize = 0;
+                stack[stackSize++] = seed;
+                visited[seed] = 1;
+                while (stackSize) {
+                    const index = stack[--stackSize];
+                    const offset = index * 4;
+                    const delta = Math.max(Math.abs(pixels[offset] - color[0]), Math.abs(pixels[offset + 1] - color[1]), Math.abs(pixels[offset + 2] - color[2]));
+                    if (delta > tolerance) continue;
+                    pixels[offset + 3] = 0;
+                    const x = index % width;
+                    const y = (index / width) | 0;
+                    const neighbors = [x > 0 ? index - 1 : -1, x < width - 1 ? index + 1 : -1, y > 0 ? index - width : -1, y < height - 1 ? index + width : -1];
+                    for (const next of neighbors) {
+                        if (next < 0 || visited[next]) continue;
+                        const nextOffset = next * 4;
+                        const nextDelta = Math.max(Math.abs(pixels[nextOffset] - color[0]), Math.abs(pixels[nextOffset + 1] - color[1]), Math.abs(pixels[nextOffset + 2] - color[2]));
+                        if (pixels[nextOffset + 3] > 0 && nextDelta <= tolerance) {
+                            visited[next] = 1;
+                            stack[stackSize++] = next;
+                        }
+                    }
+                }
+            }
+            context.putImageData(image, 0, 0);
+        };
+
+        const renderLogo = () => {
+            if (!sourceLogo?.naturalWidth || !logoCanvas) return;
+            const context = logoCanvas.getContext('2d', { willReadFrequently: true });
+            const crop = logoModes.find((mode) => mode.checked)?.value === 'crop';
+            const scaleBase = crop
+                ? Math.max(logoCanvas.width / sourceLogo.naturalWidth, logoCanvas.height / sourceLogo.naturalHeight)
+                : Math.min(logoCanvas.width / sourceLogo.naturalWidth, logoCanvas.height / sourceLogo.naturalHeight);
+            const userScale = Number(scaleControl?.value || 100) / 100;
+            const drawWidth = sourceLogo.naturalWidth * scaleBase * userScale;
+            const drawHeight = sourceLogo.naturalHeight * scaleBase * userScale;
+            const spareX = logoCanvas.width - drawWidth;
+            const spareY = logoCanvas.height - drawHeight;
+            const positionX = Number(positionXControl?.value || 0);
+            const positionY = Number(positionYControl?.value || 0);
+            const offsetX = spareX / 2 + (positionX / 100) * (Math.abs(spareX) / 2);
+            const offsetY = spareY / 2 + (positionY / 100) * (Math.abs(spareY) / 2);
+            context.clearRect(0, 0, logoCanvas.width, logoCanvas.height);
+            context.drawImage(sourceLogo, offsetX, offsetY, drawWidth, drawHeight);
+            if (removeBackground?.checked) processFlatBackground(context, Number(sensitivityControl?.value || 32));
+            if (scaleValue) scaleValue.value = `${Math.round(userScale * 100)}%`;
+            if (positionXValue) positionXValue.value = String(positionX);
+            if (positionYValue) positionYValue.value = String(positionY);
+            const sensitivityValue = document.querySelector('[data-logo-sensitivity-value]');
+            if (sensitivityValue) sensitivityValue.value = sensitivityControl?.value || '32';
+            if (logoMessage) logoMessage.textContent = removeBackground?.checked
+                ? 'Solid background removal is previewed here. Apply it to keep the edit.'
+                : 'Your original upload stays unchanged until you apply the edit.';
+        };
+
+        const setLogoModeDefaults = () => {
+            logoModes.forEach((mode) => { mode.checked = mode.value === 'fit'; });
+            if (scaleControl) scaleControl.value = '100';
+            if (positionXControl) positionXControl.value = '0';
+            if (positionYControl) positionYControl.value = '0';
+            if (removeBackground) removeBackground.checked = false;
+            if (sensitivityControl) sensitivityControl.value = '32';
+            if (sensitivityRow) sensitivityRow.hidden = true;
+        };
+        const updateMainLogoPreview = (dataUrl) => {
+            if (logoPreview) {
+                const image = document.createElement('img');
+                image.className = 'company-logo-image';
+                image.alt = 'Edited company logo preview';
+                image.src = dataUrl;
+                logoPreview.replaceChildren(image);
+            }
+            if (previewLogo) {
+                previewLogo.src = dataUrl;
+                previewLogo.classList.remove('workspace-preview-logo-default');
+            }
+        };
+        const trimTransparentPadding = () => {
+            const context = logoCanvas.getContext('2d', { willReadFrequently: true });
+            const { width, height } = logoCanvas;
+            const pixels = context.getImageData(0, 0, width, height).data;
+            let left = width, top = height, right = -1, bottom = -1;
+            for (let y = 0; y < height; y += 1) {
+                for (let x = 0; x < width; x += 1) {
+                    if (pixels[(y * width + x) * 4 + 3] <= 8) continue;
+                    left = Math.min(left, x);
+                    top = Math.min(top, y);
+                    right = Math.max(right, x);
+                    bottom = Math.max(bottom, y);
+                }
+            }
+            if (right < left || bottom < top) return logoCanvas;
+            const padding = Math.max(4, Math.round(Math.max(right - left + 1, bottom - top + 1) * 0.035));
+            left = Math.max(0, left - padding);
+            top = Math.max(0, top - padding);
+            right = Math.min(width - 1, right + padding);
+            bottom = Math.min(height - 1, bottom + padding);
+            const output = document.createElement('canvas');
+            output.width = right - left + 1;
+            output.height = bottom - top + 1;
+            output.getContext('2d').drawImage(logoCanvas, left, top, output.width, output.height, 0, 0, output.width, output.height);
+            return output;
+        };
+
+        logoOpenButton?.addEventListener('click', () => {
+            if (!sourceLogo?.naturalWidth) return;
+            setLogoModeDefaults();
+            renderLogo();
+            logoDialog?.showModal();
+            document.documentElement.classList.add('logo-dialog-active');
+        });
+        logoDialog?.addEventListener('close', () => document.documentElement.classList.remove('logo-dialog-active'));
+        logoCancelButtons.forEach((button) => button.addEventListener('click', () => logoDialog?.close()));
+        logoModes.forEach((mode) => mode.addEventListener('change', renderLogo));
+        scaleControl?.addEventListener('input', renderLogo);
+        positionXControl?.addEventListener('input', renderLogo);
+        positionYControl?.addEventListener('input', renderLogo);
+        removeBackground?.addEventListener('change', () => {
+            if (sensitivityRow) sensitivityRow.hidden = !removeBackground.checked;
+            renderLogo();
+        });
+        sensitivityControl?.addEventListener('input', renderLogo);
+        logoApplyButton?.addEventListener('click', () => {
+            if (!sourceLogo || !logoCanvas) return;
+            logoApplyButton.disabled = true;
+            const outputCanvas = trimTransparentPadding();
+            outputCanvas.toBlob((blob) => {
+                logoApplyButton.disabled = false;
+                if (!blob || blob.size > 2 * 1024 * 1024) {
+                    if (logoMessage) logoMessage.textContent = 'The edited logo is over 2 MB. Reduce its scale or choose another image.';
+                    return;
+                }
+                const editedFile = new File([blob], 'company-logo.png', { type: 'image/png', lastModified: Date.now() });
+                const transfer = new DataTransfer();
+                transfer.items.add(editedFile);
+                logoInput.files = transfer.files;
+                const editedUrl = outputCanvas.toDataURL('image/png');
+                updateMainLogoPreview(editedUrl);
+                const appliedSource = new Image();
+                appliedSource.src = editedUrl;
+                sourceLogo = appliedSource;
+                if (logoFilename) logoFilename.textContent = 'Edited logo · unsaved';
+                if (logoDialog?.open) logoDialog.close();
+                updateSaveVisibility();
+            }, 'image/png');
+        });
+
+        logoInput?.addEventListener('change', () => {
+            const file = logoInput.files && logoInput.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                logoInput.value = '';
+                if (logoStatus) logoStatus.textContent = 'Choose a logo smaller than 2 MB.';
+                return;
+            }
+            sourceLogoUrl && URL.revokeObjectURL(sourceLogoUrl);
+            sourceLogoUrl = URL.createObjectURL(file);
+            sourceLogo = new Image();
+            sourceLogo.className = 'company-logo-image';
+            sourceLogo.alt = 'Selected company logo preview';
+            logoPreview?.replaceChildren(sourceLogo);
+            sourceLogo.onload = () => {
+                if (Math.max(sourceLogo.naturalWidth, sourceLogo.naturalHeight) > 4096) {
+                    logoInput.value = '';
+                    sourceLogo = null;
+                    logoOpenButton.disabled = true;
+                    showPreviewUnavailable();
+                    if (logoStatus) logoStatus.textContent = 'Choose a logo no larger than 4096 pixels in either dimension.';
+                    return;
+                }
+                enableLogoEditing();
+                if (previewLogo) {
+                    previewLogo.src = sourceLogoUrl;
+                    previewLogo.classList.remove('workspace-preview-logo-default');
+                }
+                if (logoFilename) logoFilename.textContent = file.name;
+                if (logoStatus) logoStatus.textContent = 'Preview ready. Edit the logo to crop, scale, or remove its background.';
+            };
+            sourceLogo.onerror = () => {
+                showPreviewUnavailable();
+                if (logoStatus) logoStatus.textContent = 'This image could not be previewed. Choose a JPG, PNG, or WebP image.';
+            };
+            sourceLogo.src = sourceLogoUrl;
+        });
+
+        form?.addEventListener('input', updateSaveVisibility);
+        form?.addEventListener('change', updateSaveVisibility);
+        form?.addEventListener('submit', () => {
+            if (saveButton) {
+                saveButton.disabled = true;
+                saveButton.textContent = 'Saving changes…';
+            }
+        });
+        updateSaveVisibility();
     })();
 </script>
 {% endblock %}

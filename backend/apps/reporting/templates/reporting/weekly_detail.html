@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Weekly report | Observations &amp; Reports{% endblock %}
+{% block content %}<main class="reporting-page reporting-detail-page">
+    <a class="report-back" href="{% if is_admin_view %}{% url 'reporting:home' %}?tab=weekly{% else %}{% url 'reporting:home' %}{% endif %}">← Back to weekly reports</a>
+    <header class="reporting-heading"><div><p class="eyebrow">WEEKLY ACTIVITY REPORT · VERSION {{ report.revision_number }}</p><h1>{{ report.intern.get_full_name|default:report.intern.username }}</h1><p>{{ report.week_start|date:"F j" }}–{{ report.week_end|date:"F j, Y" }} · Submitted {{ report.submitted_at|date:"M j, Y" }}</p></div><div class="report-heading-actions"><span class="report-status status-{{ report.status }}">{{ report.get_status_display }}</span><a class="button button-quiet" href="{% url 'reporting:weekly_pdf' report.pk %}">Download PDF</a></div></header>
+    {% if report.feedback %}<section class="report-feedback"><strong>Administrator feedback</strong><p>{{ report.feedback|linebreaksbr }}</p></section>{% endif %}
+    <div class="report-detail-grid"><section class="panel report-content-card">
+        <dl class="report-detail-facts"><div><dt>Reporting period</dt><dd>{{ report.week_start|date:"M j" }} – {{ report.week_end|date:"M j, Y" }}</dd></div><div><dt>Revision</dt><dd>Version {{ report.revision_number }}</dd></div><div><dt>Status</dt><dd>{{ report.get_status_display }}</dd></div></dl>
+        <section class="report-prose-section"><h2>Tasks accomplished</h2><div class="report-prose">{{ report.tasks_accomplished|linebreaks }}</div></section>
+        <section class="report-prose-section"><h2>Technical findings</h2><div class="report-prose">{{ report.technical_findings|linebreaks }}</div></section>
+        <section class="report-prose-section"><h2>Skills and knowledge gained</h2><div class="report-prose">{{ report.skills_gained|linebreaks }}</div></section>
+        <section class="report-prose-section"><h2>Challenges encountered</h2><div class="report-prose">{{ report.challenges|default:"No challenges recorded."|linebreaks }}</div></section>
+        <section class="report-prose-section"><h2>Next steps</h2><div class="report-prose">{{ report.next_steps|linebreaks }}</div></section>
+        <section class="report-prose-section"><h2>Supporting observations</h2>{% for observation in observations %}<a class="supporting-observation" href="{% url 'reporting:observation_detail' observation.pk %}"><strong>{{ observation.service }}</strong><span>{{ observation.observed_at|date:"M j, Y" }} · CPU {{ observation.cpu_percent }}% · Memory {{ observation.memory_percent }}% · {{ observation.condition|capfirst }}</span></a>{% empty %}<p class="muted">No observations were recorded during this report period.</p>{% endfor %}</section>
+        {% if review_events %}<section class="report-prose-section"><h2>Review history</h2><ol class="review-event-list">{% for event in review_events %}<li><strong>{{ event.get_action_display }}</strong><span>{{ event.reviewer.get_full_name|default:event.reviewer.username|default:"Administrator" }} · {{ event.created_at|date:"M j, Y · H:i" }}</span>{% if event.feedback %}<p>{{ event.feedback|linebreaksbr }}</p>{% endif %}</li>{% endfor %}</ol></section>{% endif %}
+        <a class="report-history-link" href="{% url 'reporting:weekly_history' report.pk %}">View revision history</a>
+    </section>
+    <aside class="panel report-review-card">
+        {% if is_admin_view %}<h2>Administrator review</h2>{% if report.status == 'approved' %}<p>This report has been approved.</p>{% else %}<form method="post" class="report-review-form">{% csrf_token %}<div class="report-field"><label for="id_action">Decision</label>{{ review_form.action }}{{ review_form.action.errors }}</div><div class="report-field"><label for="id_feedback">Feedback</label>{{ review_form.feedback }}{{ review_form.feedback.errors }}</div>{{ review_form.non_field_errors }}<button class="button" type="submit">Save review</button></form>{% endif %}
+        {% elif revision_form %}<h2>Revise your report</h2><p>Update the report using the administrator’s feedback. The previous version will be retained.</p><form method="post" class="report-review-form">{% csrf_token %}<div class="report-form-grid">{% include "reporting/partials/form_fields.html" with form=revision_form %}</div><button class="button" type="submit">Submit revised report</button></form>
+        {% else %}<h2>Report review</h2><p>Your report is {{ report.get_status_display|lower }}.</p>{% endif %}
+        {% if report.reviewed_by %}<small>Reviewed by {{ report.reviewed_by.get_full_name|default:report.reviewed_by.username }}{% if report.reviewed_at %} · {{ report.reviewed_at|date:"M j, Y · H:i" }}{% endif %}</small>{% endif %}
+    </aside></div>
+</main>{% endblock %}

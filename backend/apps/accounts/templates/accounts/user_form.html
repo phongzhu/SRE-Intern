@@ -11,6 +11,7 @@
 
 <form class="account-edit-form panel" method="post" novalidate>
     {% csrf_token %}
+    {% if form.errors %}<div hidden data-dialog-trigger data-dialog-kind="error" data-dialog-title="Check this account" data-dialog-message="Please correct the highlighted fields, then save again."></div>{% endif %}
     {% if form.non_field_errors %}<div class="notice notice-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
     <div class="account-form-fields">
         {% for field in form %}

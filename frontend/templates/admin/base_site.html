@@ -3,15 +3,16 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=20261208-logo">
 {% endblock %}
 
 {% block bodyclass %}{{ block.super }}{% if has_permission %} portal-admin-authenticated{% endif %}{% endblock %}
 
 {% block branding %}
     <a class="admin-brand" href="{% url 'dashboard' %}">
-        <span class="admin-brand-icon">SRE</span>
-        <span class="admin-brand-copy">Intern Portal<small>eTap internship workspace</small></span>
+        {% if user.company_logo %}<img class="admin-brand-logo admin-brand-logo-custom" src="{% url 'accounts:company_logo' %}" alt="Company logo">
+        {% else %}<img class="admin-brand-logo admin-brand-logo-default" src="{% static 'images/etap-logo.png' %}" alt="eTap Finance logo">{% endif %}
+        <span class="admin-brand-copy">{{ user.website_name|default:'Intern Portal' }}<small>{{ user.website_tagline|default:'eTap internship workspace' }}</small></span>
     </a>
 {% endblock %}
 

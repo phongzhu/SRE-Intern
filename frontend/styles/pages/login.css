@@ -22,7 +22,10 @@
         background: transparent;
     }
 
-    .login-page .brand { gap: .75rem; font-size: clamp(1.05rem, 2vw, 1.35rem); }
+    .login-page .brand { gap: .5rem; font-size: clamp(1.05rem, 2vw, 1.35rem); }
+    .login-page .brand-logo { width:clamp(7.5rem,14vw,10rem); height:clamp(2.6rem,5vw,3.4rem); }
+    .login-page .brand-logo-custom { width:auto; max-width:10rem; height:clamp(2.6rem,5vw,3.4rem); object-fit:contain; }
+    .login-page .brand-logo-default { object-fit:cover; object-position:center; }
     .login-page .brand-icon {
         width: clamp(2.625rem, 4.5vw, 3.25rem);
         height: clamp(2.625rem, 4.5vw, 3.25rem);
@@ -228,10 +231,9 @@
     .login-panel .error { margin: 0; }
 
     .login-submit {
-        position: relative;
         width: 100%;
         margin-top: .4rem;
-        padding-inline: 3rem;
+        padding-inline: 1.5rem;
         border-radius: 999px;
         background: linear-gradient(180deg, var(--login-blue-light), var(--accent) 57%, var(--login-blue-deep));
         box-shadow: 0 .4rem 1rem color-mix(in srgb, var(--accent) 20%, transparent);
@@ -239,14 +241,6 @@
 
     .login-submit:hover { background: linear-gradient(180deg, var(--accent), var(--login-blue-deep)); }
     .login-submit:active { transform: scale(.985); }
-    .login-submit svg {
-        position: absolute;
-        inset-inline-end: 1.05rem;
-        top: calc(50% - .5625rem);
-        width: 1.125rem;
-        height: 1.125rem;
-    }
-
     .login-field { position: relative; }
     .login-field-icon {
         position: absolute;
@@ -260,7 +254,7 @@
     }
 
     .login-field:focus-within .login-field-icon { color: var(--accent); }
-    .login-field-icon, .login-submit svg {
+    .login-field-icon {
         fill: none;
         stroke: currentColor;
         stroke-width: 1.75;
@@ -338,12 +332,10 @@
         }
 
         .login-speech:nth-child(even)::after { inset-inline: .6rem auto; }
-        .login-submit svg { transition: transform .2s ease; }
-        .login-submit:hover svg { transform: translateX(.2rem); }
     }
 
     @keyframes login-enter {
-        from { opacity: 0; transform: translateY(.65rem); }
+        from { transform: translateY(.65rem); }
     }
 
     @keyframes login-float {

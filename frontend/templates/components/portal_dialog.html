@@ -1,0 +1,17 @@
+{% load static %}
+<dialog class="portal-dialog" data-portal-dialog aria-labelledby="portal-dialog-title" aria-describedby="portal-dialog-message">
+    <div class="portal-dialog-content" data-dialog-kind="info">
+        <button class="portal-dialog-close" type="button" data-dialog-close aria-label="Close dialog">&times;</button>
+        <div class="portal-dialog-avatar" data-dialog-avatar data-pose-base="{% static 'images/chibi/' %}"><div class="portal-dialog-mascot-host" data-dialog-mascot-host><img src="{% static 'images/chibi/etap-chibi-idle.svg' %}?v=20261209-mouth-fix-1" alt="" width="512" height="512" data-dialog-mascot-fallback></div><span class="portal-dialog-success-mark" aria-hidden="true">&#10003;</span></div>
+        <div class="portal-dialog-copy">
+            <p class="portal-dialog-eyebrow" data-dialog-eyebrow>eTap SRE</p>
+            <h2 id="portal-dialog-title" data-dialog-title>Notice</h2>
+            <p id="portal-dialog-message" data-dialog-message></p>
+        </div>
+        <div class="portal-dialog-actions" data-dialog-actions hidden>
+            <button class="button button-quiet" type="button" data-dialog-cancel>Cancel</button>
+            <button class="button" type="button" data-dialog-confirm>Continue</button>
+        </div>
+        <div class="portal-dialog-timer" data-dialog-timer hidden><span></span></div>
+    </div>
+</dialog>

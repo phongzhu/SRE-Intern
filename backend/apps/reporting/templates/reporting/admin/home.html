@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Reports | SRE Intern Portal{% endblock %}
+{% block content %}
+<main class="reporting-page">
+    <div class="reporting-tabbar">
+        <nav class="reporting-tabs" aria-label="Reporting sections">
+            <a href="{% url 'reporting:home' %}?tab=overview" {% if active_tab == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+            <a href="{% url 'reporting:home' %}?tab=observations" {% if active_tab == 'observations' %}aria-current="page"{% endif %}>Monitoring observations</a>
+            <a href="{% url 'reporting:home' %}?tab=weekly" {% if active_tab == 'weekly' %}aria-current="page"{% endif %}>Weekly reports</a>
+            <a href="{% url 'reporting:home' %}?tab=exports" {% if active_tab == 'exports' %}aria-current="page"{% endif %}>Report exports</a>
+        </nav>
+        <a class="button report-primary-action" href="{% url 'reporting:home' %}?tab=exports">Generate report</a>
+    </div>
+
+    {% if active_tab == 'overview' %}
+        <section class="reporting-metrics" aria-label="Reporting summary">
+            <article class="report-metric"><span>Monitoring observations</span><strong>{{ observation_count }}</strong><small>Recorded this week</small></article>
+            <article class="report-metric"><span>Weekly reports submitted</span><strong>{{ submitted_reports }}<small> / {{ expected_reports }}</small></strong><small>Current reporting period</small></article>
+            <article class="report-metric"><span>Pending review</span><strong>{{ pending_count }}</strong><small>Requires administrator action</small></article>
+            <article class="report-metric"><span>Approved reports</span><strong>{{ approved_count }}</strong><small>Completed this week</small></article>
+        </section>
+        <section class="reporting-overview-grid">
+            <article class="panel reporting-chart-card">
+                <div class="report-section-heading"><div><h2>Weekly submission progress</h2><p>{{ submitted_reports }} of {{ expected_reports }} active interns submitted</p></div><strong class="progress-percent">{{ submission_percent }}%</strong></div>
+                <div class="submission-progress" role="progressbar" aria-label="Weekly report submission progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ submission_percent }}"><span style="width:{{ submission_percent }}%"></span></div>
+                <div class="progress-legend"><span>{{ submitted_reports }} submitted</span><span>{{ missing_count }} not submitted</span></div>
+                <ul class="missing-intern-list" aria-label="Interns without a report">
+                    {% for intern in missing_interns %}<li>{{ intern.get_full_name|default:intern.username }}</li>{% empty %}<li>All active interns have submitted this week.</li>{% endfor %}
+                </ul>
+            </article>
+            <article class="panel reporting-chart-card">
+                <div class="report-section-heading"><div><h2>Monitoring observations</h2><p>Number of records by weekday</p></div><a href="{% url 'reporting:home' %}?tab=observations">View all</a></div>
+                <div class="observation-bars" role="img" aria-label="Observation counts by weekday">
+                    {% for day in daily_observations %}<div class="observation-bar-item"><span>{{ day.count }}</span><div class="observation-bar-track"><i style="height:{% if daily_max_count %}{% widthratio day.count daily_max_count 100 %}{% else %}0{% endif %}%"></i></div><small>{{ day.label }}</small></div>{% endfor %}
+                </div>
+                <div class="condition-legend"><span><i class="condition-dot normal"></i>{{ normal_count }} normal</span><span><i class="condition-dot caution"></i>{{ caution_count }} caution</span><span><i class="condition-dot critical"></i>{{ critical_count }} critical</span></div>
+            </article>
+        </section>
+        <section class="panel reporting-table-card">
+            <div class="report-section-heading"><div><h2>Recent weekly reports</h2><p>Latest submissions from interns</p></div><a href="{% url 'reporting:home' %}?tab=weekly">View all</a></div>
+            <div class="reporting-table-scroll"><table class="reporting-table"><thead><tr><th>Intern</th><th>Period</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody>
+                {% for report in recent_reports %}<tr><td>{{ report.intern.get_full_name|default:report.intern.username }}</td><td>{{ report.week_start|date:"M j" }}–{{ report.week_end|date:"M j, Y" }}</td><td><span class="report-status status-{{ report.status }}">{{ report.get_status_display }}</span></td><td>{{ report.submitted_at|date:"M j, Y" }}</td><td><a href="{% url 'reporting:weekly_detail' report.pk %}">Review</a></td></tr>
+                {% empty %}<tr><td colspan="5" class="report-empty">No weekly reports have been submitted yet.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </section>
+    {% elif active_tab == 'observations' %}
+        <section class="panel reporting-table-card">
+            <div class="report-section-heading"><div><p class="eyebrow">TECHNICAL MONITORING</p><h2>Observation records</h2></div></div>
+            <form class="report-filters" method="get"><input type="hidden" name="tab" value="observations">
+                <label>Search observations<input type="search" name="q" value="{{ query }}" placeholder="Service, intern, or notes"></label>
+                <label>Intern<select name="intern"><option value="">All interns</option>{% for intern in interns %}<option value="{{ intern.pk }}" {% if intern_filter == intern.pk|stringformat:"s" %}selected{% endif %}>{{ intern.get_full_name|default:intern.username }}</option>{% endfor %}</select></label>
+                <label>Service<input type="search" name="service" value="{{ service_filter }}" placeholder="All services"></label>
+                <label>Status<select name="status"><option value="">All statuses</option><option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending review</option><option value="revision" {% if status_filter == 'revision' %}selected{% endif %}>For revision</option><option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option></select></label>
+                <label>From<input type="date" name="start" value="{{ start_date|date:'Y-m-d' }}"></label><label>To<input type="date" name="end" value="{{ end_date|date:'Y-m-d' }}"></label>
+                <button class="button button-quiet" type="submit">Apply filters</button>
+            </form>
+            <div class="reporting-table-scroll"><table class="reporting-table"><thead><tr><th>Intern / date</th><th>Service / tool</th><th>CPU</th><th>Memory</th><th>Condition</th><th>Status</th><th></th></tr></thead><tbody>
+                {% for observation in observations %}<tr><td><strong>{{ observation.intern.get_full_name|default:observation.intern.username }}</strong><small>{{ observation.observed_at|date:"M j, Y · H:i" }}</small></td><td><strong>{{ observation.service }}</strong><small>{{ observation.tool }} · {{ observation.period_minutes }} min</small></td><td>{{ observation.cpu_percent }}%</td><td>{{ observation.memory_percent }}%</td><td><span class="condition-pill condition-{{ observation.condition }}">{{ observation.get_condition_display|default:observation.condition|capfirst }}</span></td><td><span class="report-status status-{{ observation.status }}">{{ observation.get_status_display }}</span></td><td><a href="{% url 'reporting:observation_detail' observation.pk %}">Review</a></td></tr>
+                {% empty %}<tr><td colspan="7" class="report-empty">No observation records match these filters.</td></tr>{% endfor %}
+            </tbody></table></div>
+            {% include "reporting/partials/pagination.html" with page_obj=observations %}
+        </section>
+    {% elif active_tab == 'weekly' %}
+        <section class="panel reporting-table-card">
+            <div class="report-section-heading"><div><p class="eyebrow">SUBMISSION MANAGEMENT</p><h2>Weekly reports</h2></div><div class="report-count-pills"><span>Expected <b>{{ expected_reports }}</b></span><span>Submitted <b>{{ submitted_reports }}</b></span><span>Not submitted <b>{{ missing_count }}</b></span><span>Approved <b>{{ approved_count }}</b></span></div></div>
+            <form class="report-filters" method="get"><input type="hidden" name="tab" value="weekly"><label>Search intern<input type="search" name="q" value="{{ query }}" placeholder="Name or username"></label><label>Status<select name="status"><option value="">All reports</option><option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending review</option><option value="revision" {% if status_filter == 'revision' %}selected{% endif %}>For revision</option><option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option></select></label><label>Week starts<input type="date" name="week" value="{{ week_filter|date:'Y-m-d' }}"></label><button class="button button-quiet" type="submit">Apply filters</button></form>
+            <div class="reporting-table-scroll"><table class="reporting-table"><thead><tr><th>Intern</th><th>Period</th><th>Revision</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>
+                {% for report in reports %}<tr><td>{{ report.intern.get_full_name|default:report.intern.username }}</td><td>{{ report.week_start|date:"M j" }}–{{ report.week_end|date:"M j, Y" }}</td><td>v{{ report.revision_number }}</td><td><span class="report-status status-{{ report.status }}">{{ report.get_status_display }}</span></td><td>{{ report.submitted_at|date:"M j, Y" }}</td><td><a href="{% url 'reporting:weekly_detail' report.pk %}">Review</a> · <a href="{% url 'reporting:weekly_pdf' report.pk %}">PDF</a></td></tr>
+                {% empty %}<tr><td colspan="6" class="report-empty">No weekly reports match these filters.</td></tr>{% endfor %}
+            </tbody></table></div>
+            <h3 class="missing-list-title">Not submitted this week</h3><ul class="missing-intern-list">{% for intern in missing_interns %}<li>{{ intern.get_full_name|default:intern.username }}</li>{% empty %}<li>All active interns have submitted this week.</li>{% endfor %}</ul>
+            {% include "reporting/partials/pagination.html" with page_obj=reports %}
+        </section>
+    {% else %}
+        {% include "reporting/partials/export_form.html" %}
+    {% endif %}
+</main>
+{% endblock %}

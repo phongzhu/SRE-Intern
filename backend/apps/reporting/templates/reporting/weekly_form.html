@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | Observations &amp; Reports{% endblock %}
+{% block content %}<main class="reporting-page reporting-form-page"><a class="report-back" href="{% url 'reporting:home' %}">← Back to my reports</a><header class="reporting-heading"><div><p class="eyebrow">WEEKLY REPORTING</p><h1>{{ page_title }}</h1><p>Enter the Monday start date and the final day covered by this report.</p></div></header>
+    <form class="panel report-form-card" method="post">{% csrf_token %}<div class="report-form-grid">{% include "reporting/partials/form_fields.html" with form=form %}</div><div class="report-form-actions"><a class="button button-quiet" href="{% url 'reporting:home' %}">Cancel</a><button class="button" type="submit">Submit report</button></div></form>
+</main>{% endblock %}

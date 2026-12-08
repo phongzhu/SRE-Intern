@@ -6,7 +6,7 @@
 <header class="resource-heading">
     <div>
         <div class="resource-tags">
-            <span class="resource-kind">{{ resource.get_kind_display }}</span>
+            <span class="resource-kind">{{ resource.resource_type|default:resource.get_kind_display }}</span>
             {% if is_portal_admin %}<span class="resource-status {% if resource.is_published %}is-published{% endif %}">{{ resource.is_published|yesno:"Published,Draft" }}</span>{% endif %}
         </div>
         <h1>{{ resource.title }}</h1>

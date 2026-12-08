@@ -43,6 +43,7 @@ TEMPLATES = [{
         'django.contrib.auth.context_processors.auth',
         'django.contrib.messages.context_processors.messages',
         'apps.common.context_processors.portal_access',
+        'apps.accounts.context_processors.workspace_branding',
     ]},
 }]
 DATABASES = {'default':{

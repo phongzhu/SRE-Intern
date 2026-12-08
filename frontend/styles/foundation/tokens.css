@@ -6,14 +6,15 @@
         --brand-primary: #293766;
         --brand-secondary: #0b56c3;
         --brand-background: #ffffff;
-        --page: var(--brand-background);
-        --surface: var(--brand-background);
-        --surface-soft: var(--brand-background);
+        --page-background: #ffffff;
+        --page: var(--page-background);
+        --surface: #ffffff;
+        --surface-soft: #ffffff;
         --text: var(--brand-primary);
         --heading: var(--brand-primary);
         --muted: color-mix(in srgb, var(--brand-primary) 72%, transparent);
         --line: color-mix(in srgb, var(--brand-primary) 18%, transparent);
-        --accent: var(--brand-secondary);
+        --accent: var(--brand-primary);
         --accent-strong: var(--brand-primary);
         --accent-soft: color-mix(in srgb, var(--brand-secondary) 9%, transparent);
         --focus: var(--brand-secondary);
@@ -23,6 +24,19 @@
         --sidebar-motion-easing: cubic-bezier(.22,.61,.36,1);
         --body-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --heading-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    :root[data-theme="dark"] {
+        color-scheme: dark;
+        --page: #111111;
+        --surface: #1b1b1b;
+        --surface-soft: #242424;
+        --text: #f2f2f2;
+        --heading: #ffffff;
+        --muted: color-mix(in srgb, #f2f2f2 70%, transparent);
+        --line: color-mix(in srgb, #f2f2f2 20%, transparent);
+        --accent-soft: color-mix(in srgb, var(--brand-secondary) 19%, transparent);
+        --badge-bg: color-mix(in srgb, var(--brand-secondary) 19%, transparent);
+        --shadow: 0 8px 32px color-mix(in srgb, #000000 28%, transparent);
     }
     body[data-heading-font="arial"] { --heading-font: Arial, Helvetica, sans-serif; }
     body[data-heading-font="verdana"] { --heading-font: Verdana, Geneva, sans-serif; }

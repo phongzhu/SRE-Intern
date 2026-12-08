@@ -10,7 +10,7 @@
     .muted { color:var(--muted); }
     .small { font-size:.8rem; }
     .badge { display:inline-flex; align-items:center; background:var(--badge-bg); border:1px solid var(--line); border-radius:999px; padding:.35rem .8rem; font-size:.75rem; color:var(--heading); font-weight:600; }
-    .panel { min-width:0; background:var(--surface); padding:2rem; border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); }
+    .panel { min-width:0; background:var(--surface); padding:2rem; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); }
     .panel .badge { margin-bottom:1rem; }
     .narrow { max-width:580px; }
     .button { display:inline-block; border:1px solid transparent; border-radius:10px; padding:.75rem 1.2rem; font-weight:650; font-size:.9rem; color:var(--brand-background); background:var(--accent); text-align:center; transition:background .2s ease,transform .2s ease; }
@@ -21,7 +21,7 @@
     .dashboard-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.8rem; }
     .notice { background:var(--accent-soft); border:1px solid var(--line); color:var(--heading); padding:1rem 1.2rem; border-radius:12px; margin-bottom:1.8rem; font-size:.9rem; }
     .module-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.1rem; }
-    .module-card { display:flex; min-width:0; flex-direction:column; overflow-wrap:anywhere; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:1.6rem; color:var(--text); transition:border-color .2s,transform .2s,background-color .2s; }
+    .module-card { display:flex; min-width:0; flex-direction:column; overflow-wrap:anywhere; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:1.6rem; color:var(--text); transition:border-color .2s,transform .2s,background-color .2s; }
     .module-card:hover { border-color:var(--accent); background:var(--surface-soft); transform:translateY(-2px); }
     .module-status { color:var(--muted); font-size:.62rem; font-weight:700; letter-spacing:.1em; margin-bottom:1rem; }
     .module-card p { color:var(--muted); font-size:.88rem; flex:1; }

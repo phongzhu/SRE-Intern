@@ -1,0 +1,37 @@
+@layer components {
+    .portal-message-source { display:none !important; }
+    .portal-dialog { position:fixed; inset:auto; top:50%; left:50%; width:min(92vw,540px); max-width:540px; max-height:min(92dvh,760px); margin:0; padding:0; overflow:hidden; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--text); box-shadow:0 26px 90px color-mix(in srgb,var(--brand-primary) 28%,transparent); transform:translate(-50%,-50%); }
+    .portal-dialog::backdrop { background:color-mix(in srgb,var(--brand-primary) 48%,transparent); backdrop-filter:blur(5px); animation:portal-dialog-backdrop-in .2s ease-out both; }
+    .portal-dialog[open] { animation:portal-dialog-in .24s cubic-bezier(.2,.8,.2,1) both; }
+    .portal-dialog-content { position:relative; display:flex; flex-direction:column; align-items:center; max-height:min(92dvh,760px); overflow-y:auto; padding:2.8rem 3rem 1.45rem; border-top:4px solid var(--brand-secondary); text-align:center; }
+    .portal-dialog-avatar { position:relative; display:grid; place-items:center; flex:none; width:164px; height:164px; margin-bottom:.65rem; overflow:visible; border:0; border-radius:50%; background:color-mix(in srgb,var(--brand-secondary) 9%,var(--surface)); }
+    .portal-dialog-mascot-host { display:grid; width:140px; height:150px; place-items:center; }
+    .portal-dialog-avatar img,.portal-dialog-avatar svg { display:block; width:100%; height:100%; object-fit:contain; }
+    .portal-dialog-success-mark { position:absolute; right:-4px; bottom:0; display:none; place-items:center; width:52px; height:52px; border:4px solid var(--surface); border-radius:50%; background:var(--brand-secondary); color:#ffffff; font-size:1.8rem; font-weight:700; line-height:1; box-shadow:0 3px 10px color-mix(in srgb,var(--brand-primary) 18%,transparent); }
+    .portal-dialog-content[data-dialog-kind="success"] .portal-dialog-success-mark { display:grid; }
+    .portal-dialog-copy { width:min(100%,480px); min-width:0; }
+    .portal-dialog-eyebrow { margin:0 0 .25rem; color:var(--muted); font-size:.62rem; font-weight:750; letter-spacing:.13em; text-transform:uppercase; }
+    .portal-dialog-copy h2 { margin:.2rem 0 .45rem; font-family:var(--heading-font); font-size:clamp(1.2rem,2.5vw,1.35rem); line-height:1.25; }
+    .portal-dialog-copy > p:last-child { margin:0; color:var(--muted); font-size:clamp(.82rem,1.1vw,.9rem); line-height:1.5; overflow-wrap:anywhere; }
+    .portal-dialog-close { position:absolute; z-index:1; top:1.1rem; right:1.1rem; display:grid; place-items:center; width:2.3rem; height:2.3rem; padding:0; border:1px solid var(--line); border-radius:50%; background:var(--surface); color:var(--heading); font-size:1.1rem; line-height:1; }
+    .portal-dialog-close:hover { background:var(--accent-soft); }
+    .portal-dialog-actions { display:flex; justify-content:center; gap:.75rem; width:100%; margin-top:1.35rem; }
+    .portal-dialog-actions[hidden], .portal-dialog-timer[hidden] { display:none; }
+    .portal-dialog-actions .button { flex:1; max-width:220px; min-height:3rem; font-size:.9rem; cursor:pointer; }
+    .portal-dialog-timer { position:absolute; right:0; bottom:0; left:0; height:3px; overflow:hidden; background:var(--accent-soft); }
+    .portal-dialog-timer span { display:block; width:100%; height:100%; background:var(--brand-secondary); transform-origin:left center; }
+    .portal-dialog-timer.is-running span { animation:portal-dialog-countdown 5s linear forwards; }
+    @keyframes portal-dialog-countdown { to { transform:scaleX(0); } }
+    @keyframes portal-dialog-in { from { opacity:0; transform:translate(-50%,-46%) scale(.98); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+    @keyframes portal-dialog-backdrop-in { from { opacity:0; } to { opacity:1; } }
+    @media (max-width:520px) {
+        .portal-dialog { width:min(92vw,440px); }
+        .portal-dialog-content { padding:2.75rem 1.25rem 1.2rem; }
+        .portal-dialog-avatar { width:138px; height:138px; margin-bottom:.55rem; }
+        .portal-dialog-mascot-host { width:118px; height:126px; }
+        .portal-dialog-success-mark { right:-3px; width:44px; height:44px; font-size:1.35rem; }
+        .portal-dialog-copy h2 { font-size:1.25rem; }
+        .portal-dialog-copy > p:last-child { font-size:.85rem; }
+    }
+    @media (prefers-reduced-motion:reduce) { .portal-dialog[open], .portal-dialog::backdrop { animation:none; } .portal-dialog-timer.is-running span { animation-duration:0s; } }
+}

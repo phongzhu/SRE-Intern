@@ -1,6 +1,6 @@
 ﻿@layer components {
     .has-sidebar { --sidebar-rail-width:68px; --content-gutter:clamp(1.2rem,4vw,3.5rem); }
-    .portal-sidebar { position:fixed; z-index:20; inset:1rem auto 1rem 1rem; display:flex; flex-direction:column; width:var(--sidebar-rail-width); padding:.55rem .45rem; overflow:visible; border:1px solid var(--line); border-radius:26px; background:linear-gradient(180deg,var(--surface-soft) 0%,var(--page) 100%); box-shadow:0 12px 34px color-mix(in srgb,var(--heading) 8%,transparent),inset 0 1px var(--surface); transition:width var(--sidebar-motion-duration) var(--sidebar-motion-easing),box-shadow .3s ease,background .25s ease; will-change:width; }
+    .portal-sidebar { position:fixed; z-index:20; inset:1rem auto 1rem 1rem; display:flex; flex-direction:column; width:var(--sidebar-rail-width); padding:.55rem .45rem; overflow:visible; border:1px solid var(--line); border-radius:14px; background:linear-gradient(180deg,var(--surface-soft) 0%,var(--page) 100%); box-shadow:0 12px 34px color-mix(in srgb,var(--heading) 8%,transparent),inset 0 1px var(--surface); transition:width var(--sidebar-motion-duration) var(--sidebar-motion-easing),box-shadow .3s ease,background .25s ease; will-change:width; }
     .portal-sidebar:hover { box-shadow:0 16px 40px color-mix(in srgb,var(--heading) 12%,transparent),inset 0 1px var(--surface); }
     .sidebar-header { display:flex; flex:none; align-items:center; justify-content:center; min-width:0; margin-bottom:.6rem; }
     .sidebar-title { display:none; min-width:0; overflow:hidden; color:var(--heading); font-family:var(--heading-font); font-size:1.02rem; font-weight:750; white-space:nowrap; }
@@ -29,7 +29,7 @@
     .sidebar-logout-form { display:block; width:100%; margin:0; }
     .sidebar-logout { width:100%; height:44px; cursor:pointer; }
     .profile-avatar { display:grid; position:relative; z-index:1; flex:none; place-items:center; width:30px; height:30px; border:1px solid var(--line); border-radius:50%; background:var(--surface); color:var(--accent-strong); font-size:.78rem; font-weight:750; object-fit:cover; transition:transform .25s ease,background .25s ease,color .25s ease; }
-    .sidebar-profile:hover .profile-avatar { border-color:var(--accent); background:var(--accent); color:var(--brand-background); transform:rotate(-8deg) scale(1.06); }
+    .sidebar-profile:hover .profile-avatar { border-color:var(--brand-secondary); background:var(--brand-secondary); color:var(--brand-background); transform:rotate(-8deg) scale(1.06); }
     .sidebar-tooltip { position:absolute; z-index:2; top:50%; left:calc(100% + 12px); padding:.48rem .7rem; border:1px solid var(--line); border-radius:9px; background:var(--surface); box-shadow:0 7px 20px color-mix(in srgb,var(--heading) 12%,transparent); color:var(--text); font-size:.75rem; font-weight:650; line-height:1.2; opacity:0; pointer-events:none; white-space:nowrap; transform:translate(-5px,-50%); transition:opacity .16s ease,transform .2s ease; }
     .sidebar-link:hover .sidebar-tooltip,.sidebar-link:focus-visible .sidebar-tooltip,.sidebar-profile:hover .sidebar-tooltip,.sidebar-profile:focus-visible .sidebar-tooltip { opacity:1; transform:translate(0,-50%); }
     .sidebar-logout:hover .sidebar-tooltip,.sidebar-logout:focus-visible .sidebar-tooltip { opacity:1; transform:translate(0,-50%); }
@@ -42,14 +42,14 @@
     .sidebar-expanded .sidebar-tooltip { display:none; }
     .sidebar-link.is-active::before,.sidebar-profile.is-active::before { animation:sidebar-arrive var(--sidebar-motion-duration) var(--sidebar-motion-easing) both; }
     @keyframes sidebar-arrive { from { opacity:.55; transform:scaleX(.75); } to { opacity:1; transform:scaleX(1); } }
-    .has-sidebar .portal-sidebar { inset:78px auto .55rem .55rem; z-index:25; width:74px; padding:.55rem .45rem; border-color:var(--line); border-radius:27px; background:linear-gradient(180deg,var(--surface-soft),var(--page)); box-shadow:0 8px 26px color-mix(in srgb,var(--heading) 7%,transparent); }
+    .has-sidebar .portal-sidebar { inset:78px auto .55rem .55rem; z-index:25; width:74px; padding:.55rem .45rem; border-color:var(--line); border-radius:14px; background:linear-gradient(180deg,var(--surface-soft),var(--page)); box-shadow:0 8px 26px color-mix(in srgb,var(--heading) 7%,transparent); }
     .has-sidebar .sidebar-toggle { width:50px; height:48px; background:var(--accent-soft); color:var(--accent-strong); }
-    .has-sidebar .sidebar-toggle:hover { background:var(--accent); color:var(--brand-background); }
+    .has-sidebar .sidebar-toggle:hover { background:var(--brand-secondary); color:var(--brand-background); }
     .has-sidebar .sidebar-nav { gap:.22rem; }
-    .has-sidebar .sidebar-link { height:46px; border-radius:18px 8px 18px 18px; color:var(--accent); }
-    .has-sidebar .sidebar-link.is-active { z-index:1; border-radius:18px 8px 18px 18px; }
-    .has-sidebar .sidebar-link::before,.has-sidebar .sidebar-profile::before { border-radius:inherit; background:var(--accent); }
-    .has-sidebar .sidebar-link.is-active,.has-sidebar .sidebar-profile.is-active { color:var(--brand-background); box-shadow:0 5px 12px color-mix(in srgb,var(--accent) 24%,transparent); }
+    .has-sidebar .sidebar-link { height:46px; border-radius:10px 6px 10px 10px; color:var(--accent); }
+    .has-sidebar .sidebar-link.is-active { z-index:1; border-radius:10px 6px 10px 10px; }
+    .has-sidebar .sidebar-link::before,.has-sidebar .sidebar-profile::before { border-radius:inherit; background:var(--brand-secondary); }
+    .has-sidebar .sidebar-link.is-active,.has-sidebar .sidebar-profile.is-active { color:var(--brand-background); box-shadow:0 5px 12px color-mix(in srgb,var(--brand-secondary) 24%,transparent); }
     .has-sidebar .sidebar-link:hover:not(.is-active) { color:var(--accent-strong); background:var(--accent-soft); }
     .has-sidebar .sidebar-divider { width:18px; margin:.35rem auto; background:var(--line); }
     .has-sidebar .sidebar-footer { gap:.22rem; padding-top:.5rem; border-color:var(--line); }
@@ -65,10 +65,10 @@
     /* Let collapsed navigation tooltips extend beyond the rail like the
        profile tooltip; the scrollport otherwise clips every module label. */
     .has-sidebar .sidebar-nav { position:relative; overflow:visible; }
-    .sidebar-highlight { position:absolute; z-index:0; top:0; right:0; left:0; height:46px; border-radius:18px 8px 18px 18px; background:var(--accent); box-shadow:0 5px 12px color-mix(in srgb,var(--accent) 24%,transparent); pointer-events:none; transition:transform .48s cubic-bezier(.22,.75,.25,1),height .2s ease; will-change:transform; }
+    .sidebar-highlight { position:absolute; z-index:0; top:0; right:0; left:0; height:46px; border-radius:10px 6px 10px 10px; background:var(--brand-secondary); box-shadow:0 5px 12px color-mix(in srgb,var(--brand-secondary) 24%,transparent); pointer-events:none; transition:transform .48s cubic-bezier(.22,.75,.25,1),height .2s ease; will-change:transform; }
     .has-sidebar .sidebar-nav .sidebar-link { z-index:1; background:transparent; }
     .has-sidebar .sidebar-nav .sidebar-link::before { display:none; }
-    .has-sidebar .sidebar-nav .sidebar-link.is-active { color:var(--accent-strong); box-shadow:none; }
+    .has-sidebar .sidebar-nav .sidebar-link.is-active { color:var(--brand-background); box-shadow:none; }
     .has-sidebar .sidebar-nav .sidebar-link.is-highlighted { color:var(--brand-background); }
     .has-sidebar .sidebar-nav .sidebar-link.is-highlighted svg { transition-delay:.08s; }
     .has-sidebar .sidebar-nav .sidebar-link:hover { transform:none; }

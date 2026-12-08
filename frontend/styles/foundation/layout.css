@@ -4,7 +4,7 @@
     .has-sidebar .page-shell { width:auto; max-width:none; min-width:0; padding:2.6rem 0 3.5rem; }
     .has-sidebar .site-footer { padding:1.2rem 0; }
     .sidebar-expanded.has-sidebar .page-shell,.sidebar-expanded.has-sidebar .site-footer { margin-left:calc(238px + var(--content-gutter)); }
-    .sidebar-expanded .sidebar-link.is-active,.sidebar-expanded .sidebar-profile.is-active,.sidebar-expanded .sidebar-logout:focus-visible { box-shadow:0 7px 16px color-mix(in srgb,var(--accent) 22%,transparent); }
+    .sidebar-expanded .sidebar-link.is-active,.sidebar-expanded .sidebar-profile.is-active,.sidebar-expanded .sidebar-logout:focus-visible { box-shadow:0 7px 16px color-mix(in srgb,var(--brand-secondary) 22%,transparent); }
     .has-sidebar .page-shell { width:auto; max-width:none; min-width:0; margin:0 clamp(.85rem,2vw,1.3rem) 0 calc(74px + clamp(1.5rem,2.4vw,2.7rem)); padding:1.1rem 0 2.5rem; }
     .sidebar-expanded.has-sidebar .page-shell { margin-left:calc(244px + clamp(1.5rem,2.4vw,2.7rem)); }
     .has-sidebar .site-footer { margin:0 clamp(.85rem,2vw,1.3rem) 0 calc(74px + clamp(1.5rem,2.4vw,2.7rem)); padding:.8rem 0 1.2rem; }

@@ -1,5 +1,3 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}Notifications | SRE Intern Portal{% endblock %}
-{% block content %}{% include "components/feature_page.html" with feature_scope="Recipient-specific messages and queued email delivery. Message records, recipient checks, and the delivery command still need implementation." %}{% endblock %}
-
-
+{% block content %}<main class="sandbox-page"><header class="sandbox-heading"><div><p class="eyebrow">WORKSPACE UPDATES</p><h1>Notifications</h1><p>{{ unread_count }} unread notification{{ unread_count|pluralize }}</p></div></header><section class="panel sandbox-card"><ul class="sandbox-activity">{% for notification in notifications %}<li><strong>{% if notification.read_at %}{{ notification.title }}{% else %}<b>{{ notification.title }}</b>{% endif %}</strong><span>{{ notification.message }}</span><small>{{ notification.created_at|date:"M j, Y · g:i A" }}</small><div class="sandbox-inline-form">{% if notification.target_url %}<a href="{{ notification.target_url }}">View details</a>{% endif %}{% if not notification.read_at %}<form method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ notification.pk }}"><button class="sandbox-text-button" type="submit">Mark as read</button></form>{% endif %}</div></li>{% empty %}<li class="sandbox-empty">You’re all caught up. No notifications yet.</li>{% endfor %}</ul></section></main>{% endblock %}

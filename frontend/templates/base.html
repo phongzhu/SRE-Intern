@@ -1,26 +1,45 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{% if user.is_authenticated %}{{ user.theme_mode|default:'light' }}{% elif workspace_branding %}{{ workspace_branding.theme_mode|default:'light' }}{% else %}light{% endif %}" style="--brand-primary: {% if user.is_authenticated %}{{ user.primary_color|default:'#293766' }}{% elif workspace_branding %}{{ workspace_branding.primary_color|default:'#293766' }}{% else %}#293766{% endif %}; --brand-secondary: {% if user.is_authenticated %}{{ user.secondary_color|default:'#0b56c3' }}{% elif workspace_branding %}{{ workspace_branding.secondary_color|default:'#0b56c3' }}{% else %}#0b56c3{% endif %}; --page-background: {% if user.is_authenticated %}{{ user.background_color|default:'#ffffff' }}{% elif workspace_branding %}{{ workspace_branding.background_color|default:'#ffffff' }}{% else %}#ffffff{% endif %};">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}SRE Intern Portal{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261209-settings-content-reflow">
     <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+    <script src="{% static 'js/pose-set-controller.js' %}?v=20261209-vector-articulation-10" defer></script>
+    <script src="{% static 'js/portal-dialogs.js' %}?v=20261209-pose-dialogs" defer></script>
+    <script src="{% static 'js/portal-companion.js' %}?v=20261209-smooth-pose-motion-6" defer></script>
     {% block scripts %}{% endblock %}
 </head>
-<body class="{% if user.is_authenticated %}has-sidebar{% endif %}{% block body_class %}{% endblock %}" data-color-scheme="brand" data-font-size="{{ user.font_size|default:'medium' }}" data-heading-font="{{ user.heading_font|default:'system' }}" data-body-font="{{ user.body_font|default:'system' }}" hx-headers='{"X-CSRFToken":"{{ csrf_token }}"}'>
+<body class="{% if user.is_authenticated %}has-sidebar{% endif %}{% block body_class %}{% endblock %}" data-color-scheme="brand" data-theme="{% if user.is_authenticated %}{{ user.theme_mode|default:'light' }}{% elif workspace_branding %}{{ workspace_branding.theme_mode|default:'light' }}{% else %}light{% endif %}" data-primary-color="{% if user.is_authenticated %}{{ user.primary_color|default:'#293766' }}{% elif workspace_branding %}{{ workspace_branding.primary_color|default:'#293766' }}{% else %}#293766{% endif %}" data-secondary-color="{% if user.is_authenticated %}{{ user.secondary_color|default:'#0b56c3' }}{% elif workspace_branding %}{{ workspace_branding.secondary_color|default:'#0b56c3' }}{% else %}#0b56c3{% endif %}" data-background-color="{% if user.is_authenticated %}{{ user.background_color|default:'#ffffff' }}{% elif workspace_branding %}{{ workspace_branding.background_color|default:'#ffffff' }}{% else %}#ffffff{% endif %}" data-font-size="{% if user.is_authenticated %}{{ user.font_size|default:'medium' }}{% elif workspace_branding %}{{ workspace_branding.font_size|default:'medium' }}{% else %}medium{% endif %}" data-heading-font="{% if user.is_authenticated %}{{ user.heading_font|default:'system' }}{% elif workspace_branding %}{{ workspace_branding.heading_font|default:'system' }}{% else %}system{% endif %}" data-body-font="{% if user.is_authenticated %}{{ user.body_font|default:'system' }}{% elif workspace_branding %}{{ workspace_branding.body_font|default:'system' }}{% else %}system{% endif %}" hx-headers='{"X-CSRFToken":"{{ csrf_token }}"}'>
     <dialog id="portal-loader" class="portal-loader" aria-label="Portal loading" {% if user.is_authenticated %}data-signed-in{% endif %}>
-        {% static 'images/etap-symbol.svg' as etap_symbol %}
-        <svg class="portal-loader-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <use href="{{ etap_symbol }}#etap-ray-north"/>
-            <use href="{{ etap_symbol }}#etap-ray-northeast"/>
-            <use href="{{ etap_symbol }}#etap-ray-east"/>
-            <use href="{{ etap_symbol }}#etap-ray-southeast"/>
-            <use href="{{ etap_symbol }}#etap-ray-south"/>
-            <use href="{{ etap_symbol }}#etap-ray-southwest"/>
-            <use href="{{ etap_symbol }}#etap-ray-west"/>
-            <use href="{{ etap_symbol }}#etap-ray-northwest"/>
+        <svg class="portal-loader-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+            <g class="portal-loader-ray">
+                <path d="m24 5 8 8 8-8"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="M45 6v11h12"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="m59 24-8 8 8 8"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="M57 45H45v12"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="m24 59 8-8 8 8"/>
+            </g>
+            <g class="portal-loader-ray portal-loader-ray-secondary">
+                <path d="M17 35h12v12"/>
+                <path d="m9 52 10-10a2.6 2.6 0 0 1 3.7 3.7L12 56v-4z" fill="currentColor" stroke="none"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="m5 24 8 8-8 8"/>
+            </g>
+            <g class="portal-loader-ray">
+                <path d="M7 17h11V6"/>
+            </g>
         </svg>
         <p role="status">Loading portal…</p>
     </dialog>
@@ -28,8 +47,9 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <a class="brand" href="{% url 'dashboard' %}">
-            <span class="brand-icon">SRE</span>
-            <span class="brand-copy">Intern Portal<small>eTap internship workspace</small></span>
+            {% if workspace_branding and workspace_branding.company_logo %}<img class="brand-logo brand-logo-custom" src="{% url 'accounts:workspace_logo' %}" alt="Company logo">
+            {% else %}<img class="brand-logo brand-logo-default" src="{% static 'images/etap-logo.png' %}" alt="eTap Finance logo">{% endif %}
+            <span class="brand-copy"><span data-brand-website-name>{% if workspace_branding %}{{ workspace_branding.website_name|default:'Intern Portal' }}{% else %}Intern Portal{% endif %}</span><small data-brand-website-tagline>{% if workspace_branding %}{{ workspace_branding.website_tagline|default:'eTap internship workspace' }}{% else %}eTap internship workspace{% endif %}</small></span>
         </a>
     </header>
 
@@ -97,10 +117,12 @@
             <span aria-current="page">{% if request.resolver_match.url_name == 'dashboard' %}Home{% elif request.resolver_match.namespace == 'resources' %}{{ resources_label }}{% elif request.resolver_match.namespace == 'reporting' %}Observations &amp; reports{% elif request.resolver_match.namespace == 'sandbox' %}Sandbox{% elif request.resolver_match.namespace == 'notifications' %}Notifications{% elif request.resolver_match.namespace == 'audit' %}Audit trail{% elif request.resolver_match.url_name == 'ui_settings' %}Profile &amp; UI settings{% elif request.resolver_match.url_name == 'password_change' or request.resolver_match.url_name == 'password_change_done' %}Account security{% elif request.resolver_match.namespace == 'accounts' %}User management{% else %}Workspace{% endif %}</span>
         </nav>
         {% endif %}
-        {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+        {% for message in messages %}<div class="portal-message-source" data-portal-message data-message-level="{{ message.tags|default:'info' }}" data-message-text="{{ message|escape }}" hidden></div>{% endfor %}
         {% block content %}{% endblock %}
     </main>
     {% block footer %}<footer class="site-footer">Local development starter &middot; SRE Intern Portal</footer>{% endblock %}
+    {% if user.is_authenticated %}{% include "components/mascot_companion.html" %}{% endif %}
+    {% include "components/portal_dialog.html" %}
     {% if user.is_authenticated %}
     <script>
         (() => {
@@ -111,12 +133,11 @@
             const nav = sidebar.querySelector('.sidebar-nav');
             const highlight = nav?.querySelector('.sidebar-highlight');
             const links = [...(nav?.querySelectorAll('.sidebar-link') ?? [])];
-            const activeLink = links.find((link) => link.classList.contains('is-active')) ?? links[0];
+            const activeLink = links.find((link) => link.classList.contains('is-active')) ?? null;
             let highlightedLink = activeLink;
-            const highlightStorageKey = 'sre-portal-sidebar-highlight-index';
-
             const moveHighlight = (link) => {
                 if (!link || !highlight) return;
+                highlight.hidden = false;
                 highlightedLink?.classList.remove('is-highlighted');
                 highlightedLink = link;
                 link.classList.add('is-highlighted');
@@ -125,39 +146,33 @@
                 highlight.style.height = `${link.offsetHeight}px`;
                 highlight.style.transform = `translate3d(0, ${linkTop - navTop + nav.scrollTop}px, 0)`;
             };
-            let previousIndex = -1;
-            try {
-                const storedIndex = sessionStorage.getItem(highlightStorageKey);
-                previousIndex = storedIndex === null ? -1 : Number(storedIndex);
-                sessionStorage.removeItem(highlightStorageKey);
-            } catch (_) {}
-            const previousLink = Number.isInteger(previousIndex) ? links[previousIndex] : null;
+            if (!activeLink && highlight) highlight.hidden = true;
             if (activeLink && highlight) {
-                const startLink = previousLink && previousLink !== activeLink ? previousLink : activeLink;
+                highlight.hidden = false;
                 highlight.style.transition = 'none';
-                moveHighlight(startLink);
+                moveHighlight(activeLink);
                 highlight.getBoundingClientRect();
                 requestAnimationFrame(() => {
                     highlight.style.removeProperty('transition');
-                    if (startLink !== activeLink) requestAnimationFrame(() => moveHighlight(activeLink));
                 });
             }
             links.forEach((link) => {
                 link.addEventListener('pointerenter', () => moveHighlight(link));
                 link.addEventListener('focus', () => moveHighlight(link));
-                link.addEventListener('click', (event) => {
-                    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank') return;
-                    const currentIndex = links.findIndex((item) => item.classList.contains('is-active'));
-                    try { sessionStorage.setItem(highlightStorageKey, String(currentIndex)); } catch (_) {}
-                });
             });
             nav?.addEventListener('pointerleave', () => {
-                if (!nav.contains(document.activeElement)) moveHighlight(activeLink);
+                if (!nav.contains(document.activeElement)) {
+                    if (activeLink) moveHighlight(activeLink);
+                    else { highlightedLink?.classList.remove('is-highlighted'); highlightedLink = null; highlight.hidden = true; }
+                }
             });
             nav?.addEventListener('focusout', () => requestAnimationFrame(() => {
-                if (!nav.contains(document.activeElement) && !nav.matches(':hover')) moveHighlight(activeLink);
+                if (!nav.contains(document.activeElement) && !nav.matches(':hover')) {
+                    if (activeLink) moveHighlight(activeLink);
+                    else { highlightedLink?.classList.remove('is-highlighted'); highlightedLink = null; highlight.hidden = true; }
+                }
             }));
-            window.addEventListener('resize', () => moveHighlight(highlightedLink));
+            window.addEventListener('resize', () => { if (highlightedLink) moveHighlight(highlightedLink); });
             const storageKey = 'sre-portal-sidebar-expanded';
             let expanded = false;
             try { expanded = localStorage.getItem(storageKey) === 'true'; } catch (_) {}

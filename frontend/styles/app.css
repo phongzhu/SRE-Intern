@@ -1,6 +1,8 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 @import "./foundation/tokens.css";
 @import "./components/core.css";
+@import "./components/portal-dialog.css";
+@import "./components/mascot-companion.css";
 @import "./components/loader.css";
 @import "./components/header.css";
 @import "./components/sidebar.css";
@@ -11,6 +13,8 @@
 @import "./pages/login.css";
 @import "./pages/dashboard.css";
 @import "./pages/modules.css";
+@import "./pages/reporting.css";
+@import "./pages/sandbox.css";
 @import "./foundation/responsive.css";
 
 @source "../../backend/apps/**/templates/**/*.html";

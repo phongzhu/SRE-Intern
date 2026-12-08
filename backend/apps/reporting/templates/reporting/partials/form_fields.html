@@ -1,0 +1,3 @@
+{% for field in form %}<div class="report-field{% if field.field.widget.input_type == 'file' %} report-field-file{% endif %}">
+    {{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+</div>{% endfor %}

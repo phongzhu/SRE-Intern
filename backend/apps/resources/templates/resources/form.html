@@ -1,39 +1,99 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ page_title }} | Resource Management{% endblock %}
+{% block body_class %} resource-editor-page{% endblock %}
 {% block footer %}{% endblock %}
-{% block scripts %}<script src="{% static 'js/resource-form.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/resource-form.js' %}?v=20261209-resource-type-modal" defer></script>{% endblock %}
 {% block content %}
-<a class="resource-back resource-text-link" href="{% url 'resources:home' %}">Back to resource management</a>
-<header class="resource-heading"><div><h1>{{ page_title }}</h1></div></header>
-
-<form class="panel resource-edit-form" method="post" enctype="multipart/form-data" data-resource-editor>
-    {% csrf_token %}
-    {% if form.non_field_errors %}<div class="error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-    <div>{{ form.title.as_field_group }}</div>
-    <div>{{ form.description.as_field_group }}</div>
-    <div>{{ form.kind.as_field_group }}</div>
-    <div data-resource-content="guide">{{ form.guide.as_field_group }}</div>
-    <div data-resource-content="document">
-        {{ form.document.as_field_group }}
-        {% if resource.pk and resource.document %}
-            <p class="helptext">Current file <strong>{{ resource.document_name }}</strong></p>
-        {% endif %}
-    </div>
-    <div data-resource-content="link">{{ form.link.as_field_group }}</div>
-
-    <div class="resource-publish">
-        {{ form.is_published }}
-        <div>
-            {{ form.is_published.label_tag }}
-            <span id="{{ form.is_published.auto_id }}_helptext" class="helptext">{{ form.is_published.help_text }}</span>
-            {{ form.is_published.errors }}
+<div class="resource-editor-layout">
+    <form class="panel resource-edit-form" method="post" enctype="multipart/form-data" data-resource-editor data-resource-id="{{ resource.pk|default:'' }}">
+        {% csrf_token %}
+        {% if form.errors %}<div hidden data-dialog-trigger data-dialog-kind="error" data-dialog-title="Check this resource" data-dialog-message="Please correct the highlighted fields, then save again."></div>{% endif %}
+        {% if form.non_field_errors %}<div class="error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div>{{ form.title.as_field_group }}</div>
+        <div data-duplicate-warning class="resource-duplicate-warning" role="alert" hidden>
+            <strong>This title is already in the resource library.</strong>
+            <a data-duplicate-link href="#">Review the existing resource</a>
         </div>
-    </div>
+        <div>{{ form.description.as_field_group }}</div>
+        <div class="resource-type-control">
+            {{ form.resource_type.label_tag }}
+            <div class="resource-type-row">
+                <select id="{{ form.resource_type.id_for_label }}" name="{{ form.resource_type.html_name }}" data-resource-type required>
+                    <option value="">Select a type</option>
+                    {% for type_option in resource_types %}
+                        <option value="{{ type_option.name }}" data-content-kind="{{ type_option.content_kind }}" {% if type_option.name == form.resource_type.value %}selected{% endif %}>{{ type_option.name }}</option>
+                    {% endfor %}
+                </select>
+                <button class="button button-quiet resource-type-add-button" type="button" data-open-type-dialog>+ Add type</button>
+            </div>
+            <span class="helptext" id="{{ form.resource_type.auto_id }}_helptext">{{ form.resource_type.help_text }}</span>
+            {{ form.resource_type.errors }}
+        </div>
+        <div data-resource-content="guide">{{ form.guide.as_field_group }}</div>
+        <div data-resource-content="document">
+            {{ form.document.as_field_group }}
+            {% if resource.pk and resource.document %}
+                <p class="helptext">Current file <strong>{{ resource.document_name }}</strong></p>
+            {% endif %}
+        </div>
+        <div data-resource-content="link">{{ form.link.as_field_group }}</div>
 
-    <div class="resource-form-actions">
-        <a class="button button-quiet" href="{% url 'resources:home' %}">Cancel</a>
-        <button type="submit" class="button">Save resource</button>
-    </div>
-</form>
+        <div class="resource-publish">
+            {{ form.is_published }}
+            <div>
+                {{ form.is_published.label_tag }}
+                <span id="{{ form.is_published.auto_id }}_helptext" class="helptext">{{ form.is_published.help_text }}</span>
+                {{ form.is_published.errors }}
+            </div>
+        </div>
+
+        <div class="resource-form-actions">
+            <a class="button button-quiet" href="{% url 'resources:home' %}">Cancel</a>
+            <button type="submit" class="button" data-resource-submit>Save resource</button>
+        </div>
+    </form>
+
+    <aside class="panel resource-existing-card" aria-labelledby="existing-resources-title">
+        <header>
+            <h2 id="existing-resources-title">Resources already in the library</h2>
+            <p>Check these titles before adding a resource.</p>
+        </header>
+        {% if existing_resources %}
+            <ul class="resource-existing-list">
+                {% for existing in existing_resources %}
+                    <li data-existing-resource data-resource-title="{{ existing.title }}" data-resource-id="{{ existing.pk }}" data-edit-url="{% url 'resources:edit' existing.pk %}">
+                        <a href="{% url 'resources:edit' existing.pk %}">{{ existing.title }}</a>
+                        <span>{{ existing.resource_type|default:existing.get_kind_display }} · {{ existing.is_published|yesno:"Published,Draft" }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="resource-existing-empty">No resources have been added yet.</p>
+        {% endif %}
+    </aside>
+</div>
+
+<dialog class="resource-type-dialog" data-resource-type-dialog aria-labelledby="resource-type-dialog-title">
+    <form method="dialog" data-resource-type-form data-create-type-url="{% url 'resources:create_type' %}">
+        <header class="resource-type-dialog-header">
+            <div><span class="resource-type-dialog-kicker">RESOURCE LIBRARY</span><h2 id="resource-type-dialog-title">Add a type</h2></div>
+            <button class="resource-type-dialog-close" type="button" data-close-type-dialog aria-label="Close dialog">&times;</button>
+        </header>
+        <label for="new-resource-type-name">Type name</label>
+        <input id="new-resource-type-name" name="name" type="text" maxlength="60" placeholder="e.g. Video, Course, Template" required>
+        <p class="helptext">Choose how resources of this type will be shared.</p>
+        <label for="new-resource-type-content">Resource content</label>
+        <select id="new-resource-type-content" name="content_kind" required>
+            <option value="guide">Text instructions</option>
+            <option value="document">Uploaded file</option>
+            <option value="link">Web address</option>
+        </select>
+        <p class="resource-type-dialog-error" data-type-dialog-error role="alert" hidden></p>
+        <div class="resource-type-dialog-actions">
+            <button class="button button-quiet" type="button" data-cancel-type-dialog>Cancel</button>
+            <button class="button" type="submit" data-save-type>Save type</button>
+        </div>
+    </form>
+</dialog>
 {% endblock %}

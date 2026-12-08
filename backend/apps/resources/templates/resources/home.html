@@ -14,7 +14,7 @@
     <section class="resource-grid" aria-label="Available resources">
         {% for resource in resources %}
             <article class="panel resource-card">
-                <span class="resource-kind">{{ resource.get_kind_display }}</span>
+                <span class="resource-kind">{{ resource.resource_type|default:resource.get_kind_display }}</span>
                 <h2><a href="{% url 'resources:detail' resource.pk %}">{{ resource.title }}</a></h2>
                 {% if resource.description %}<p class="muted">{{ resource.description }}</p>{% endif %}
             </article>

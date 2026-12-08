@@ -5,3 +5,4 @@ services:
     volumes:
       - ./backend:/app/backend
       - ./frontend/templates:/app/frontend/templates:ro
+      - ./frontend/static:/app/frontend/static:ro

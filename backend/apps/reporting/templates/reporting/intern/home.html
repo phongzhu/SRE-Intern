@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}My Observations &amp; Reports | SRE Intern Portal{% endblock %}
+{% block content %}
+<main class="reporting-page">
+    <header class="reporting-heading"><div><p class="eyebrow">MY REPORTING</p><h1>Observations &amp; Reports</h1><p>Record technical monitoring and keep your weekly report up to date.</p></div>{% if can_submit %}<div class="report-heading-actions"><a class="button button-quiet" href="{% url 'reporting:observation_create' %}">Record observation</a><a class="button" href="{% url 'reporting:weekly_create' %}">Submit weekly report</a></div>{% endif %}</header>
+    <section class="reporting-metrics intern-report-metrics"><article class="report-metric"><span>My observations</span><strong>{{ observations|length }}</strong><small>Recent records</small></article><article class="report-metric"><span>My weekly reports</span><strong>{{ reports|length }}</strong><small>Recent submissions</small></article></section>
+    {% if not can_submit %}<div class="notice">Your account is not assigned the Intern role. Contact an administrator if you need to submit reports.</div>{% endif %}
+    <section class="panel reporting-table-card"><div class="report-section-heading"><div><h2>My weekly reports</h2><p>Review status and feedback on your submissions.</p></div></div><div class="reporting-table-scroll"><table class="reporting-table"><thead><tr><th>Reporting period</th><th>Revision</th><th>Status</th><th>Administrator feedback</th><th></th></tr></thead><tbody>
+        {% for report in reports %}<tr><td>{{ report.week_start|date:"M j" }}–{{ report.week_end|date:"M j, Y" }}</td><td>v{{ report.revision_number }}</td><td><span class="report-status status-{{ report.status }}">{{ report.get_status_display }}</span></td><td>{{ report.feedback|default:"—"|truncatechars:100 }}</td><td><a href="{% url 'reporting:weekly_detail' report.pk %}">{% if report.status == 'revision' %}Revise{% else %}View{% endif %}</a></td></tr>
+        {% empty %}<tr><td colspan="5" class="report-empty">No weekly reports yet. Submit a report for your current reporting week.</td></tr>{% endfor %}
+    </tbody></table></div></section>
+    <section class="panel reporting-table-card"><div class="report-section-heading"><div><h2>My monitoring observations</h2><p>Your recent CPU, memory, and service observations.</p></div></div><div class="reporting-table-scroll"><table class="reporting-table"><thead><tr><th>Date</th><th>Service</th><th>CPU</th><th>Memory</th><th>Condition</th><th>Status</th><th></th></tr></thead><tbody>
+        {% for observation in observations %}<tr><td>{{ observation.observed_at|date:"M j, Y · H:i" }}</td><td>{{ observation.service }}</td><td>{{ observation.cpu_percent }}%</td><td>{{ observation.memory_percent }}%</td><td><span class="condition-pill condition-{{ observation.condition }}">{{ observation.condition|capfirst }}</span></td><td><span class="report-status status-{{ observation.status }}">{{ observation.get_status_display }}</span></td><td><a href="{% url 'reporting:observation_detail' observation.pk %}">View</a></td></tr>
+        {% empty %}<tr><td colspan="7" class="report-empty">No observations recorded yet.</td></tr>{% endfor %}
+    </tbody></table></div></section>
+</main>
+{% endblock %}

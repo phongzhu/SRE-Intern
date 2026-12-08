@@ -3,14 +3,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import SuspiciousFileOperation
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_safe
 
 from apps.common.permissions import is_portal_admin, portal_admin_required
 
 from ..forms import ResourceForm
-from ..models import Resource
+from ..models import Resource, ResourceType
 from ..selectors import filter_resources, visible_resources
 from ..services import save_resource
 
@@ -29,12 +29,13 @@ def home(request):
     )
     page = Paginator(resources, 20).get_page(request.GET.get('page'))
     template = 'resources/management.html' if administrator else 'resources/home.html'
+    resource_types = ResourceType.objects.values_list('name', flat=True)
     return render(request, template, {
         'resources': page,
         'query': query,
         'kind_filter': kind,
         'status_filter': status,
-        'resource_kinds': Resource.Kind.choices,
+        'resource_kinds': sorted(resource_types, key=str.casefold),
     })
 
 
@@ -64,7 +65,33 @@ def edit(request, pk=None):
         'form': form,
         'resource': resource,
         'page_title': 'Edit resource' if pk is not None else 'Add resource',
+        'resource_types': ResourceType.objects.all(),
+        'existing_resources': Resource.objects.order_by('title', 'pk'),
     })
+
+
+@portal_admin_required
+@require_http_methods(['POST'])
+def create_type(request):
+    name = ' '.join(request.POST.get('name', '').split())
+    content_kind = request.POST.get('content_kind', '')
+    valid_kinds = {value for value, _ in ResourceType.ContentKind.choices}
+    if not name:
+        return JsonResponse({'error': 'Enter a type name.'}, status=400)
+    if len(name) > 60:
+        return JsonResponse({'error': 'Type names must be 60 characters or fewer.'}, status=400)
+    if content_kind not in valid_kinds:
+        return JsonResponse({'error': 'Choose how this type will provide its content.'}, status=400)
+
+    resource_type = ResourceType.objects.filter(name__iexact=name).first()
+    created = resource_type is None
+    if created:
+        resource_type = ResourceType.objects.create(name=name, content_kind=content_kind)
+    return JsonResponse({
+        'name': resource_type.name,
+        'content_kind': resource_type.content_kind,
+        'created': created,
+    }, status=201 if created else 200)
 
 
 @login_required

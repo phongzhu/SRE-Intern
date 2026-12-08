@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Generate report | SRE Intern Portal{% endblock %}
+{% block content %}<main class="reporting-page"><a class="report-back" href="{% url 'reporting:home' %}?tab=exports">← Back to report exports</a>{% include "reporting/partials/export_form.html" %}</main>{% endblock %}

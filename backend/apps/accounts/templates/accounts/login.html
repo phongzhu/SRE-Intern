@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Log in | SRE Intern Portal{% endblock %}
+{% block title %}Log in | {% if workspace_branding %}{{ workspace_branding.website_name|default:'Intern Portal' }}{% else %}Intern Portal{% endif %}{% endblock %}
 {% block body_class %} login-page{% endblock %}
 {% block main_class %}login-main{% endblock %}
 {% block scripts %}<script src="{% static 'js/login.js' %}" defer></script>{% endblock %}
@@ -20,13 +20,13 @@
 </div>
 <section class="login-layout" aria-labelledby="login-title">
     <div class="login-panel">
-        <h1 id="login-title">INTERN PORTAL <span>LOGIN</span></h1>
-        <p class="muted">Sign in to your internship workspace.</p>
+        <h1 id="login-title">{% if workspace_branding %}{{ workspace_branding.website_name|default:'Intern Portal'|upper }}{% else %}INTERN PORTAL{% endif %} <span>LOGIN</span></h1>
+        <p class="muted">{% if workspace_branding and workspace_branding.website_tagline %}{{ workspace_branding.website_tagline }}{% else %}Sign in to your internship workspace.{% endif %}</p>
 
         <form method="post" data-portal-login>
             {% csrf_token %}
             {% if form.errors %}
-                <p id="login-error" class="error" role="alert">Unable to sign in. Check your username and password.</p>
+                <p id="login-error" class="error" role="alert" data-dialog-trigger data-dialog-kind="error" data-dialog-title="Sign-in failed" data-dialog-message="Check your username and password, then try again.">Unable to sign in. Check your username and password.</p>
             {% endif %}
             <div>
                 <label for="id_username">Username</label>
@@ -60,9 +60,6 @@
             {% endif %}
             <button class="button login-submit" type="submit">
                 Sign in
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M4 12h15m-6-6 6 6-6 6"/>
-                </svg>
             </button>
         </form>
     </div>
@@ -84,7 +81,7 @@
             <div class="login-meeting-scene">
                 <img src="{% static 'images/login-sre-meeting.webp' %}" width="1200" height="800" alt="Two SRE teammates meeting in a conference room with the eTap logo on the display.">
                 <svg class="login-monitor-logo" viewBox="17 97 160 65" aria-hidden="true" focusable="false">
-                    <image href="{% static 'images/etap-logo.png' %}" width="194" height="259"/>
+                    <image href="{% if workspace_branding and workspace_branding.company_logo %}{% url 'accounts:workspace_logo' %}{% else %}{% static 'images/etap-logo.png' %}{% endif %}" x="17" y="97" width="160" height="65" preserveAspectRatio="xMidYMid meet"/>
                 </svg>
                 <div class="login-table-mobo">
                     <svg viewBox="0 0 160 48" fill="none" aria-hidden="true" focusable="false">

@@ -1,0 +1,24 @@
+{% load static %}
+<aside class="mascot-companion" data-mascot-companion aria-label="Workspace assistant">
+    <section class="mascot-assistant-panel" id="mascot-assistant-panel" data-assistant-panel aria-labelledby="mascot-assistant-title">
+        <header class="mascot-assistant-heading">
+            <span class="mascot-assistant-status" aria-hidden="true"></span>
+            <h2 id="mascot-assistant-title">SRE assistant</h2>
+            <button class="mascot-assistant-close" type="button" data-assistant-close aria-label="Close assistant">&times;</button>
+        </header>
+        {% if request.resolver_match.url_name == 'dashboard' %}
+            <p>Hi {{ user.first_name|default:user.username }}! Need a hand finding something in your workspace?</p>
+        {% elif request.resolver_match.url_name == 'ui_settings' %}
+            <p>Make the portal yours. Your profile, branding, and appearance controls are in these settings.</p>
+        {% else %}
+            <p>Hi {{ user.first_name|default:user.username }}! I can help you find your way around the portal.</p>
+        {% endif %}
+        <nav class="mascot-assistant-shortcuts" aria-label="Assistant shortcuts">
+            <a href="{% url 'resources:home' %}">Browse resources <span aria-hidden="true">&rarr;</span></a>
+            <a href="{% url 'accounts:ui_settings' %}?tab=appearance">Appearance settings <span aria-hidden="true">&rarr;</span></a>
+        </nav>
+    </section>
+    <button class="mascot-companion-toggle" type="button" data-assistant-toggle aria-expanded="true" aria-controls="mascot-assistant-panel" aria-label="Close workspace assistant">
+        {% include "components/chibi_pose_set.html" %}
+    </button>
+</aside>

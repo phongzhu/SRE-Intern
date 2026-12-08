@@ -2,17 +2,6 @@
 {% block title %}Resource Management | SRE Intern Portal{% endblock %}
 {% block footer %}{% endblock %}
 {% block content %}
-<header class="resource-heading">
-    <div>
-        <h1>Resource Management</h1>
-        <p class="muted">Manage learning materials, documents, and useful links.</p>
-    </div>
-    <a class="button" href="{% url 'resources:create' %}">
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 4v12M4 10h12"/></svg>
-        Add resource
-    </a>
-</header>
-
 <section class="panel resource-library" aria-label="Resource library">
     {% include "resources/filters.html" %}
     {% if resources %}
@@ -34,7 +23,7 @@
                                 <a href="{% url 'resources:detail' resource.pk %}">{{ resource.title }}</a>
                                 {% if resource.description %}<span>{{ resource.description }}</span>{% endif %}
                             </th>
-                            <td>{{ resource.get_kind_display }}</td>
+                            <td>{{ resource.resource_type|default:resource.get_kind_display }}</td>
                             <td><span class="resource-status {% if resource.is_published %}is-published{% endif %}">{{ resource.is_published|yesno:"Published,Draft" }}</span></td>
                             <td><time datetime="{{ resource.updated_at|date:'c' }}">{{ resource.updated_at|date:"M j, Y" }}</time></td>
                             <td><a class="resource-text-link" href="{% url 'resources:edit' resource.pk %}">Edit<span class="visually-hidden"> {{ resource.title }}</span></a></td>

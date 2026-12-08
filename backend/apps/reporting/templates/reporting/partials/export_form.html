@@ -1,0 +1,20 @@
+<section class="panel reporting-export-panel">
+    <div class="report-section-heading"><div><p class="eyebrow">REPORT EXPORT</p><h2>Generate a report</h2><p>Choose PDF or Word, then select the records and date range to include.</p></div></div>
+    <form class="report-export-form" method="get" action="{% url 'reporting:export_pdf' %}">
+        <div class="report-form-grid">
+            <div class="report-field"><label for="id_report_type">Report type</label>{{ export_form.report_type }}{{ export_form.report_type.errors }}</div>
+            <div class="report-field"><label for="id_file_format">File format</label>{{ export_form.file_format }}{{ export_form.file_format.errors }}</div>
+            <div class="report-field"><label for="id_intern">Intern</label>{{ export_form.intern }}{{ export_form.intern.errors }}</div>
+            <div class="report-field"><label for="id_start_date">Start date</label>{{ export_form.start_date }}{{ export_form.start_date.errors }}</div>
+            <div class="report-field"><label for="id_end_date">End date</label>{{ export_form.end_date }}{{ export_form.end_date.errors }}</div>
+        </div>
+        <fieldset class="report-export-options"><legend>Include in report</legend>
+            <label>{{ export_form.include_summary }} Summary statistics</label>
+            <label>{{ export_form.include_details }} Detailed records</label>
+            <label>{{ export_form.include_charts }} Charts and visualizations</label>
+            <label>{{ export_form.include_feedback }} Administrative feedback</label>
+        </fieldset>
+        {{ export_form.non_field_errors }}
+        <div class="report-export-footer"><span>Standard eTap reporting format</span><button class="button" type="submit">Generate file</button></div>
+    </form>
+</section>
