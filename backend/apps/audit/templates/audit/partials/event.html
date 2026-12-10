@@ -1,0 +1,20 @@
+<p class="audit-event-id">Audit ID <strong>AUD-{{ event.pk|stringformat:"06d" }}</strong></p>
+<p class="audit-event-description">{{ event.description }}</p>
+<dl class="report-detail-facts">
+    <div><dt>{% if event.action == 'login_failed' %}Attempted account{% else %}Performed by{% endif %}</dt><dd>{{ event.actor_identifier }}</dd></div>
+    <div><dt>Role</dt><dd>{{ event.get_actor_role_display }}</dd></div>
+    <div><dt>Module</dt><dd>{{ event.get_module_display }}</dd></div>
+    <div><dt>Action</dt><dd>{{ event.get_action_display }}</dd></div>
+    <div><dt>Date and time</dt><dd>{{ event.created_at|date:"M j, Y · g:i A T" }}</dd></div>
+    <div><dt>Affected record</dt><dd>{% if event.target_id %}{{ event.target_type|capfirst }} #{{ event.target_id }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Result</dt><dd>{{ event.get_outcome_display }}</dd></div>
+</dl>
+{% if event.changes %}
+    <h3 class="audit-change-heading">Record changes</h3>
+    <div class="reporting-table-scroll"><table class="reporting-table audit-changes">
+        <thead><tr><th scope="col">Field</th><th scope="col">Previous value</th><th scope="col">New value</th></tr></thead>
+        <tbody>{% for field, previous, new in event.changes %}<tr>
+            <th scope="row">{{ field }}</th><td>{{ previous|default_if_none:"—" }}</td><td>{{ new|default_if_none:"—" }}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+{% endif %}

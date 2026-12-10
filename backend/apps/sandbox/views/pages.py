@@ -1,18 +1,21 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.common.permissions import is_portal_admin
+from apps.notifications.services.notifications import active_interns, notify
 from ..forms import AssignmentForm, EndpointForm, EnvironmentForm, ExerciseForm, StatusForm
 from ..models import Assignment, Environment, EnvironmentStatusHistory, SandboxActivity, ServiceEndpoint
 from ..permissions import is_intern, require_admin
 from ..selectors import active_assignments, assigned_environment_queryset, environment_queryset, overview_metrics, visible_exercises
-from ..services import assign_intern, end_assignment, update_environment_status
+from ..services import assign_intern, end_assignment, notify_environment_status, update_environment_status
 
 @login_required
+@transaction.atomic
 def home(request):
     admin = is_portal_admin(request.user)
     intern = is_intern(request.user)
@@ -37,6 +40,7 @@ def home(request):
                 environment.save()
                 if previous_status and previous_status != environment.status:
                     EnvironmentStatusHistory.objects.create(environment=environment, old_status=previous_status, new_status=environment.status, changed_by=request.user, note='Updated while editing environment')
+                    notify_environment_status(environment)
                 SandboxActivity.objects.create(environment=environment, actor=request.user, description=f'Environment {environment.name} saved')
                 messages.success(request, 'Environment saved.')
                 return redirect(f"{reverse('sandbox:home')}?tab=environments")
@@ -70,12 +74,24 @@ def home(request):
             tab = 'assignments'
         elif action == 'exercise':
             exercise_instance = get_object_or_404(visible_exercises(request.user, administrator=True), pk=request.POST.get('pk')) if request.POST.get('pk') else None
+            already_published = exercise_instance and exercise_instance.is_published
             form = ExerciseForm(request.POST, instance=exercise_instance)
             if form.is_valid():
                 exercise = form.save(commit=False)
                 exercise.created_by = request.user
                 exercise.save()
                 form.save_m2m()
+                if exercise.is_published and not already_published:
+                    audience = active_interns()
+                    if exercise.environments.exists():
+                        audience = audience.filter(
+                            sandbox_assignments__environment__in=exercise.environments.all(),
+                            sandbox_assignments__end_date__isnull=True,
+                        )
+                    notify(
+                        users=audience, title='New sandbox exercise published', message=exercise.title,
+                        source='Sandbox', target_url=f"{reverse('sandbox:home')}?tab=exercises",
+                    )
                 SandboxActivity.objects.create(actor=request.user, description=f'Exercise {exercise.title} published' if exercise.is_published else f'Exercise {exercise.title} saved as draft')
                 messages.success(request, 'Exercise saved.')
                 return redirect(f"{reverse('sandbox:home')}?tab=exercises")
@@ -114,7 +130,7 @@ def home(request):
         'environments': environments,
         'assignments': assignments if admin else assignments.filter(intern=request.user),
         'exercises': exercises,
-        'exercise_edit_rows': [(exercise, ExerciseForm(instance=exercise)) for exercise in exercises] if admin and tab == 'exercises' else [],
+        'exercise_edit_rows': [(exercise, ExerciseForm(instance=exercise, auto_id=f'id_exercise_{exercise.pk}_%s')) for exercise in exercises] if admin and tab == 'exercises' else [],
         'assigned_environments': assigned_environment_queryset(request.user),
         'environment_form': form if tab == 'environments' and isinstance(form, EnvironmentForm) else EnvironmentForm(),
         'endpoint_form': form if tab == 'environments' and isinstance(form, EndpointForm) else EndpointForm(),
@@ -132,14 +148,14 @@ def environment_detail(request, pk):
     environment = get_object_or_404(Environment.objects.prefetch_related('endpoints', 'assignments__intern', 'exercises', 'status_history__changed_by'), pk=pk, is_archived=False)
     if not admin and not environment.assignments.filter(intern=request.user, end_date__isnull=True).exists():
         raise PermissionDenied
-    endpoint_edit_rows = [(endpoint, EndpointForm(instance=endpoint)) for endpoint in environment.endpoints.all()]
+    endpoint_edit_rows = [(endpoint, EndpointForm(instance=endpoint, auto_id=f'id_endpoint_{endpoint.pk}_%s')) for endpoint in environment.endpoints.all()]
     return render(request, 'sandbox/detail.html', {
         'environment': environment,
         'is_admin': admin,
         'active_assignments': environment.assignments.filter(end_date__isnull=True).select_related('intern'),
         'assignment_history': environment.assignments.select_related('intern', 'assigned_by', 'ended_by'),
-        'endpoint_form': EndpointForm(),
-        'status_form': StatusForm(initial={'status': environment.status}),
+        'endpoint_form': EndpointForm(auto_id='id_new_endpoint_%s'),
+        'status_form': StatusForm(initial={'status': environment.status}, auto_id='id_update_%s'),
         'edit_form': EnvironmentForm(instance=environment),
         'endpoint_edit_rows': endpoint_edit_rows,
     })
@@ -150,7 +166,10 @@ def archive_environment(request, pk):
     require_admin(request.user)
     environment = get_object_or_404(Environment, pk=pk, is_archived=False)
     if request.method == 'POST':
-        Assignment.objects.filter(environment=environment, end_date__isnull=True).update(end_date=timezone.localdate(), ended_by=request.user)
+        for assignment in Assignment.objects.select_for_update().filter(environment=environment, end_date__isnull=True):
+            assignment.end_date = timezone.localdate()
+            assignment.ended_by = request.user
+            assignment.save(update_fields=('end_date', 'ended_by'))
         environment.is_archived = True
         environment.save(update_fields=('is_archived', 'updated_at'))
         SandboxActivity.objects.create(environment=environment, actor=request.user, description=f'{environment.name} archived')

@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -11,7 +12,7 @@ from ..forms import ReviewForm, WeeklyReportForm
 from ..models import ReviewStatus, WeeklyReport
 from ..permissions import require_intern
 from ..selectors import weekly_report_queryset
-from ..services import review_weekly_report, revise_weekly_report
+from ..services import notify_weekly_submission, review_weekly_report, revise_weekly_report
 
 
 @login_required
@@ -31,7 +32,9 @@ def weekly_report_create(request):
     if request.method == 'POST' and form.is_valid():
         report = form.save(commit=False)
         report.intern = request.user
-        report.save()
+        with transaction.atomic():
+            report.save()
+            notify_weekly_submission(report)
         messages.success(request, 'Your weekly report was submitted for review.')
         return redirect('reporting:weekly_detail', pk=report.pk)
     return render(request, 'reporting/weekly_form.html', {'form': form, 'page_title': 'Submit weekly report'})
@@ -54,7 +57,9 @@ def weekly_report_detail(request, pk):
                     messages.success(request, 'Report review saved.')
                     return redirect('reporting:weekly_detail', pk=report.pk)
         elif revision_form and revision_form.is_valid():
-            revise_weekly_report(report=report, intern=request.user, cleaned_data=revision_form.cleaned_data)
+            with transaction.atomic():
+                revised = revise_weekly_report(report=report, intern=request.user, cleaned_data=revision_form.cleaned_data)
+                notify_weekly_submission(revised)
             messages.success(request, 'Your revised report was submitted for review.')
             return redirect('reporting:weekly_detail', pk=report.pk)
         else:

@@ -3,7 +3,7 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=20261208-logo">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=20261210-portal-styles">
 {% endblock %}
 
 {% block bodyclass %}{{ block.super }}{% if has_permission %} portal-admin-authenticated{% endif %}{% endblock %}

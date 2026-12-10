@@ -1,3 +1,86 @@
 {% extends "base.html" %}
 {% block title %}Notifications | SRE Intern Portal{% endblock %}
-{% block content %}<main class="sandbox-page"><header class="sandbox-heading"><div><p class="eyebrow">WORKSPACE UPDATES</p><h1>Notifications</h1><p>{{ unread_count }} unread notification{{ unread_count|pluralize }}</p></div></header><section class="panel sandbox-card"><ul class="sandbox-activity">{% for notification in notifications %}<li><strong>{% if notification.read_at %}{{ notification.title }}{% else %}<b>{{ notification.title }}</b>{% endif %}</strong><span>{{ notification.message }}</span><small>{{ notification.created_at|date:"M j, Y · g:i A" }}</small><div class="sandbox-inline-form">{% if notification.target_url %}<a href="{{ notification.target_url }}">View details</a>{% endif %}{% if not notification.read_at %}<form method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ notification.pk }}"><button class="sandbox-text-button" type="submit">Mark as read</button></form>{% endif %}</div></li>{% empty %}<li class="sandbox-empty">You’re all caught up. No notifications yet.</li>{% endfor %}</ul></section></main>{% endblock %}
+{% block page_loader %}{% endblock %}
+{% block content %}
+<section class="reporting-page" aria-label="Notifications">
+    <div class="reporting-tabbar">
+        <nav class="reporting-tabs" aria-label="Notification sections">
+            <a href="{% url 'notifications:home' %}" {% if tab == 'inbox' %}aria-current="page"{% endif %}>Inbox{% if unread_count %} {{ unread_count }}{% endif %}</a>
+            <a href="?tab=announcements" {% if tab == 'announcements' %}aria-current="page"{% endif %}>Announcements</a>
+            {% if admin %}
+                <a href="?tab=sent" {% if tab == 'sent' %}aria-current="page"{% endif %}>Sent Messages</a>
+                <a href="?tab=email" {% if tab == 'email' %}aria-current="page"{% endif %}>Email Delivery</a>
+            {% endif %}
+        </nav>
+        {% if admin %}<a class="button report-primary-action" href="{% url 'notifications:compose' %}">Compose</a>{% endif %}
+    </div>
+    {% if tab == 'inbox' %}
+        <section class="panel reporting-table-card">
+            <header class="report-section-heading"><h2>Recent notifications</h2>
+                <div class="notification-actions">
+                    <a href="{% url 'notifications:home' %}" class="button button-quiet" {% if not unread %}aria-current="page"{% endif %}>All</a>
+                    <a href="?filter=unread" class="button button-quiet" {% if unread %}aria-current="page"{% endif %}>Unread</a>
+                    {% if unread_count %}<form method="post">{% csrf_token %}<button name="action" value="read_all" class="button button-quiet">Mark all as read</button></form>{% endif %}
+                </div>
+            </header>
+            <ul class="notification-list">
+                {% for receipt in notifications %}
+                    <li><div><h3>{{ receipt.notification.title }}{% if not receipt.read_at %} <span class="report-status">Unread</span>{% endif %}</h3>
+                        <p>{{ receipt.notification.message|linebreaksbr }}</p><small>{{ receipt.notification.source }} · {{ receipt.notification.created_at|date:"M j, Y · g:i A" }}</small></div>
+                        <div class="notification-actions">
+                            {% if receipt.notification.target_url %}<a class="button button-quiet" href="{{ receipt.notification.target_url }}">View details</a>{% endif %}
+                            {% if not receipt.read_at %}<form method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ receipt.pk }}"><button class="button button-quiet" name="action" value="read">Mark as read</button></form>{% endif %}
+                        </div>
+                    </li>
+                {% empty %}<li class="report-empty">{% if unread %}You have no unread notifications.{% else %}Your inbox is empty.{% endif %}</li>{% endfor %}
+            </ul>
+        </section>
+    {% elif tab == 'announcements' %}
+        <section class="panel reporting-table-card">
+            <header class="report-section-heading"><h2>Dashboard announcements</h2></header>
+            <ul class="notification-list">
+                {% for entry in announcements %}
+                    <li><div><h3>{{ entry.notification.title }}{% if admin %} <span class="report-status">{% if entry.status == 'published' and entry.expires_at and entry.expires_at <= now %}Expired{% else %}{{ entry.get_status_display }}{% endif %}</span>{% endif %}{% if entry.pinned %} <span class="report-status">Pinned</span>{% endif %}</h3><p>{{ entry.notification.message|linebreaksbr }}</p><small>{% if entry.published_at %}Published {{ entry.published_at|date:"M j, Y · g:i A" }}{% endif %}{% if admin and entry.expires_at %} · Expires {{ entry.expires_at|date:"M j, Y · g:i A" }}{% endif %}</small></div>
+                        {% if admin and entry.status != 'archived' %}
+                            <div class="notification-actions">
+                                <a class="button button-quiet" href="{% url 'notifications:edit_announcement' entry.pk %}">Edit</a>
+                                <form method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ entry.pk }}">
+                                    {% if entry.status == 'published' %}<button class="button button-quiet" name="action" value="unpublish">Unpublish</button>{% endif %}
+                                    <button class="button button-quiet" name="action" value="archive">Archive</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </li>
+                {% empty %}<li class="report-empty">No announcements yet.</li>{% endfor %}
+            </ul>
+        </section>
+    {% elif tab == 'sent' %}
+        <section class="panel reporting-table-card">
+            <header class="report-section-heading"><h2>Direct messages sent to interns</h2></header>
+            <ul class="notification-list">
+                {% for item in sent_messages %}
+                    <li><div><h3>{{ item.title }}</h3><p>{{ item.message|linebreaksbr }}</p><small>{{ item.created_at|date:"M j, Y · g:i A" }}</small>
+                    <details><summary>Recipients</summary><ul>{% for receipt in item.recipients.all %}<li>{{ receipt.user.get_full_name|default:receipt.user.username }}</li>{% empty %}<li>No current recipients.</li>{% endfor %}</ul></details></div></li>
+                {% empty %}<li class="report-empty">No direct messages have been sent.</li>{% endfor %}
+            </ul>
+        </section>
+    {% else %}
+        <div class="reporting-metrics" aria-label="Email delivery totals">
+            {% for label, total in delivery_totals %}<div class="report-metric"><span>{{ label }}</span><strong>{{ total }}</strong></div>{% endfor %}
+        </div>
+        <section class="panel reporting-table-card">
+            <header class="report-section-heading"><div><h2>Email delivery</h2><p>Sent means the SMTP server accepted the email.</p></div></header>
+            <form class="report-filters" method="get"><input type="hidden" name="tab" value="email">
+                <label>Status<select name="status"><option value="">All statuses</option>{% for value, label in delivery_statuses %}<option value="{{ value }}" {% if value == selected_status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                <button class="button button-quiet">Apply filter</button>
+            </form>
+            <div class="reporting-table-scroll"><table class="reporting-table">
+                <thead><tr><th>Subject / recipient</th><th>Source</th><th>Status</th><th>Attempts</th><th>Scheduled</th><th>Sent</th><th>Last error</th><th>Next attempt</th></tr></thead>
+                <tbody>{% for job in deliveries %}<tr>
+                    <td><strong>{{ job.recipient.notification.title }}</strong><small>{{ job.address }}</small></td><td>{{ job.recipient.notification.source }}</td><td><span class="report-status">{{ job.get_status_display }}</span></td><td>{{ job.attempts }}{% if job.last_attempt_at %}<small>{{ job.last_attempt_at|date:"M j · H:i" }}</small>{% endif %}</td><td>{{ job.scheduled_at|date:"M j · H:i" }}</td><td>{{ job.sent_at|date:"M j · H:i"|default:"—" }}</td><td>{{ job.last_error|default:"—" }}</td><td>{% if job.status == 'queued' %}{{ job.next_attempt_at|date:"M j · H:i" }}{% else %}—{% endif %}</td>
+                </tr>{% empty %}<tr><td colspan="8" class="report-empty">No email deliveries match this view.</td></tr>{% endfor %}</tbody>
+            </table></div>
+        </section>
+    {% endif %}
+</section>
+{% endblock %}

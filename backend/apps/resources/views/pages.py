@@ -5,9 +5,11 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_safe
 
 from apps.common.permissions import is_portal_admin, portal_admin_required
+from apps.notifications.services.notifications import active_interns, notify
 
 from ..forms import ResourceForm
 from ..models import Resource, ResourceType
@@ -52,9 +54,15 @@ def edit(request, pk=None):
         with transaction.atomic():
             resource = get_object_or_404(Resource.objects.select_for_update(), pk=pk) if pk is not None else Resource()
             previous_document = resource.document.name
+            was_published = resource.pk is not None and resource.is_published
             form = ResourceForm(request.POST, request.FILES, instance=resource)
             if form.is_valid():
                 resource = save_resource(form, previous_document=previous_document)
+                if resource.is_published and not was_published:
+                    notify(
+                        users=active_interns(), title='New resource published', message=resource.title,
+                        source='Resources', target_url=reverse('resources:detail', args=(resource.pk,)),
+                    )
                 messages.success(request, f'{resource.title} was saved.')
                 return redirect('resources:home')
     else:

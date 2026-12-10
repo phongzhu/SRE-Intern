@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Compose | Notifications{% endblock %}
+{% block content %}
+<section class="reporting-page reporting-form-page">
+    <a class="report-back" href="{% url 'notifications:home' %}">← Back to Notifications</a>
+    <header class="reporting-heading"><h1>{% if announcement %}Edit announcement{% else %}Compose notification{% endif %}</h1></header>
+    <div class="panel report-form-card">
+        <form method="post" class="report-export-form" id="notification-compose">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <div class="report-form-grid">
+                {% for field in form %}
+                    <div class="{% if field.field.widget.input_type == 'checkbox' %}notification-toggle{% else %}report-field{% endif %}{% if field.name == 'message' %} notification-full{% endif %}">
+                        {{ field.label_tag }}{{ field }}{{ field.errors }}
+                    </div>
+                {% endfor %}
+            </div>
+            <section class="notification-preview" aria-label="Recipient preview">
+                <small>Recipient preview</small>
+                <h2 data-preview-title>Notification title</h2>
+                <p data-preview-message></p>
+                <small data-preview-audience>Select recipients</small>
+                <small data-preview-channel>In-app delivery</small>
+            </section>
+            <div class="report-form-actions">
+                <button class="button button-quiet" name="intent" value="draft">Save draft</button>
+                <button class="button" name="intent" value="publish">Publish or send</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('notification-compose');
+    const fields = form.elements;
+    function renderPreview() {
+        form.querySelector('[data-preview-title]').textContent = fields.title.value || 'Notification title';
+        form.querySelector('[data-preview-message]').textContent = fields.message.value;
+        const recipients = fields.all_interns.checked
+            ? 'All active interns'
+            : Array.from(fields.recipients.selectedOptions, option => option.textContent).join(', ');
+        form.querySelector('[data-preview-audience]').textContent = recipients || 'Select recipients';
+        form.querySelector('[data-preview-channel]').textContent = fields.email.checked
+            ? 'In-app and email delivery'
+            : 'In-app delivery';
+        form.querySelector('[value=draft]').hidden = fields.kind.value !== 'announcement';
+    }
+    form.addEventListener('input', renderPreview);
+    renderPreview();
+});
+</script>
+{% endblock %}

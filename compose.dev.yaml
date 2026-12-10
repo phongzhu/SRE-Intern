@@ -3,6 +3,6 @@ services:
   app:
     command: [python, manage.py, runserver, "0.0.0.0:8000"]
     volumes:
+      # CSS and vendor files are built into the image with the other static assets.
       - ./backend:/app/backend
       - ./frontend/templates:/app/frontend/templates:ro
-      - ./frontend/static:/app/frontend/static:ro

@@ -7,10 +7,12 @@ from django.core.exceptions import SuspiciousFileOperation
 from django.core.files.storage import default_storage
 from django.http import FileResponse, Http404
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from apps.notifications.services.notifications import notify
 from apps.common.permissions import is_portal_admin, portal_admin_required
 from apps.accounts.selectors.workspace import get_workspace_branding
 from ..forms import ManagedUserCreateForm, ManagedUserForm, ProfileSettingsForm
@@ -43,7 +45,14 @@ def create_user(request):
     if request.method == 'POST':
         form = ManagedUserCreateForm(request.POST, can_manage_roles=request.user.is_superuser)
         if form.is_valid():
-            user = form.save()
+            with transaction.atomic():
+                user = form.save()
+                if user.groups.filter(name='Intern').exists():
+                    notify(
+                        users=[user], title='Portal account created',
+                        message='Your internship portal account is ready.',
+                        source='Accounts', target_url=reverse('dashboard'),
+                    )
             messages.success(request, f'Account for {user.get_full_name() or user.username} was created.')
             return redirect('accounts:home')
     else:

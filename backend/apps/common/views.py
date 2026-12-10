@@ -9,6 +9,8 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
+from apps.notifications.selectors.inbox import published_announcements
+
 from .permissions import is_portal_admin
 from .selectors import ACTIVITY_SORT_OPTIONS, recent_intern_activity
 
@@ -20,7 +22,10 @@ def dashboard(request):
     greeting = 'Good morning' if hour < 12 else 'Good afternoon' if hour < 18 else 'Good evening'
     given_names = user.first_name.split(maxsplit=1)
     is_admin = is_portal_admin(user)
+    announcements = published_announcements(user, administrator=is_admin)
     context = {
+        'current_announcement': announcements.first(),
+        'announcement_count': announcements.count(),
         'greeting': greeting,
         'greeting_name': given_names[0] if given_names else user.username,
         'is_portal_admin': is_admin,

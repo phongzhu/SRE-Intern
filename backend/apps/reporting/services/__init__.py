@@ -1,6 +1,9 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
+
+from apps.notifications.services.notifications import administrators, notify
 
 from ..models import (
     Observation,
@@ -115,4 +118,19 @@ def review_weekly_report(*, report, reviewer, action, feedback):
     current.reviewed_at = timezone.now()
     current.save(update_fields=('status', 'feedback', 'reviewed_by', 'reviewed_at', 'updated_at'))
     WeeklyReportReview.objects.create(report=current, reviewer=reviewer, action=action, feedback=feedback.strip())
+    title = 'Weekly report approved' if action == 'approved' else 'Weekly report revision requested'
+    notify(
+        users=[current.intern], title=title,
+        message=f'{title} for the week of {current.week_start:%b %d, %Y}.',
+        source='Reports', target_url=reverse('reporting:weekly_detail', args=(current.pk,)),
+    )
     return current
+
+
+def notify_weekly_submission(report):
+    name = report.intern.get_full_name() or report.intern.username
+    notify(
+        users=administrators(), title='Weekly report submitted',
+        message=f'{name} submitted a weekly report for the week of {report.week_start:%b %d, %Y}.',
+        source='Reports', target_url=reverse('reporting:weekly_detail', args=(report.pk,)),
+    )

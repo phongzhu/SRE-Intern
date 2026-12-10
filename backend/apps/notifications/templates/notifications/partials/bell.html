@@ -1,0 +1,15 @@
+<details class="notification-bell">
+    <summary aria-label="Notifications{% if bell_unread_count %}, {{ bell_unread_count }} unread{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+        {% if bell_unread_count %}<span aria-hidden="true">{{ bell_unread_count }}</span>{% endif %}
+    </summary>
+    <section class="notification-bell-panel" aria-label="Recent notifications">
+        <h2>Notifications</h2>
+        <ul class="notification-list">
+            {% for receipt in bell_notifications %}
+                <li><div><h3>{{ receipt.notification.title }}</h3><small>{{ receipt.notification.source }}{% if not receipt.read_at %} · Unread{% endif %}</small></div></li>
+            {% empty %}<li>No recent notifications.</li>{% endfor %}
+        </ul>
+        <a href="{% url 'notifications:home' %}">Open inbox</a>
+    </section>
+</details>

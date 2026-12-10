@@ -1,5 +1,75 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
+{% load static %}
 {% block title %}Audit Trail | SRE Intern Portal{% endblock %}
-{% block content %}{% include "components/feature_page.html" with feature_scope="Selected account, resource, reporting, assignment, and export events. The read-only event store and event recording still need implementation." %}{% endblock %}
-
-
+{% block body_class %} audit-workspace{% endblock %}
+{% block scripts %}<script src="{% static 'js/audit-details.js' %}?v=2" defer></script>{% endblock %}
+{% block content %}
+<section class="reporting-page" aria-label="Audit Trail">
+    <div class="reporting-metrics" aria-label="Activity totals">
+        <div class="report-metric"><span>Total activities</span><strong>{{ summary.total }}</strong><small>All recorded activities</small></div>
+        <div class="report-metric"><span>Activities today</span><strong>{{ summary.today }}</strong><small>Recorded today</small></div>
+        <div class="report-metric"><span>Administrative actions</span><strong>{{ summary.admin }}</strong><small>Administrative changes and exports</small></div>
+        <div class="report-metric"><span>Failed login attempts</span><strong>{{ summary.failed }}</strong><small>Recorded sign-in failures</small></div>
+    </div>
+    <section class="panel reporting-table-card">
+        <header class="report-section-heading"><h2>Activity logs</h2></header>
+        <form method="get" class="report-filters audit-filters">
+            {% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}
+            <div class="audit-filter-actions">
+                <button type="submit" class="button button-quiet">Apply filters</button>
+                {% if export_available %}<a class="button" id="audit-export-trigger" href="{% url 'audit:export' %}?format=xlsx{% if query %}&amp;{{ query }}{% endif %}">Export logs</a>{% endif %}
+            </div>
+            {% if query %}<a class="button button-quiet" href="{% url 'audit:home' %}">Clear</a>{% endif %}
+        </form>
+        <div class="reporting-table-scroll">
+            <table class="reporting-table">
+                <thead><tr><th scope="col">Actor / timestamp</th><th scope="col">Activity</th><th scope="col">Module</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead>
+                <tbody>
+                    {% for event in page %}
+                        <tr>
+                            <td><strong>{{ event.actor_identifier }}</strong><small>{{ event.created_at|date:"M j, Y · g:i A" }}</small></td>
+                            <td>{{ event.description }}{% if event.target_id %}<small>{{ event.target_type|capfirst }} #{{ event.target_id }}</small>{% endif %}</td>
+                            <td>{{ event.get_module_display }}</td>
+                            <td><span class="report-status {% if event.outcome == 'failure' %}status-revision{% else %}status-approved{% endif %}">{{ event.get_outcome_display }}</span></td>
+                            <td><a class="audit-detail-link" href="{% url 'audit:detail' event.pk %}" data-audit-detail="{{ event.pk }}" aria-label="View activity {{ event.pk }}">
+                                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                                View
+                            </a></td>
+                        </tr>
+                    {% empty %}<tr><td colspan="5" class="report-empty">No activities match this view.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page.paginator.count %}
+            <nav class="audit-pagination" aria-label="Activity log pages">
+                <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }} activities</span>
+                {% if page.paginator.num_pages > 1 %}
+                    <div>
+                        {% if page.has_previous %}<a class="button button-quiet" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+                        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+                        {% if page.has_next %}<a class="button button-quiet" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+                    </div>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+</section>
+{% for event in page %}<template id="audit-entry-{{ event.pk }}">{% include 'audit/partials/event.html' %}</template>{% endfor %}
+<dialog id="audit-details" aria-labelledby="audit-details-title" class="audit-dialog">
+    <header class="report-section-heading"><h2 id="audit-details-title">Activity details</h2>
+        <form method="dialog"><button type="submit" class="button button-quiet" autofocus>Close</button></form>
+    </header>
+    <div data-audit-content></div>
+</dialog>
+{% if export_available %}
+<dialog id="audit-export" aria-labelledby="audit-export-title" class="audit-dialog">
+    <header class="report-section-heading"><div><h2 id="audit-export-title">Export audit logs</h2><p>Download all activities matching the applied filters.</p></div>
+        <form method="dialog"><button type="submit" class="button button-quiet" autofocus>Close</button></form>
+    </header>
+    <div class="audit-filter-actions">
+        <a class="button" href="{% url 'audit:export' %}?format=xlsx{% if query %}&amp;{{ query }}{% endif %}">Download Excel (.xlsx)</a>
+        <a class="button button-quiet" href="{% url 'audit:export' %}?format=pdf{% if query %}&amp;{{ query }}{% endif %}">Download PDF (.pdf)</a>
+    </div>
+</dialog>
+{% endif %}
+{% endblock %}

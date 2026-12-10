@@ -1,0 +1,29 @@
+@layer components {
+    .notification-list { margin:0; padding:0; list-style:none; }
+    .notification-list > li { display:flex; flex-wrap:wrap; align-items:start; justify-content:space-between; gap:.7rem; padding:.9rem 0; border-bottom:1px solid var(--line); }
+    .notification-list > li:last-child { border-bottom:0; }
+    .notification-list > li.report-empty { display:block; }
+    .notification-list > li > div { min-width:0; overflow-wrap:anywhere; }
+    .notification-list h3 { margin:0; color:var(--heading); font-size:.9rem; }
+    .notification-list p { margin:.2rem 0; }
+    .notification-list small { color:var(--muted); }
+    .notification-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
+    .notification-actions .button { padding:.4rem .65rem; font-size:.76rem; }
+    .notification-actions [aria-current] { background:var(--accent-soft); color:var(--accent-strong); }
+    .notification-toggle { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+    .notification-toggle input { order:-1; flex:none; width:1rem; height:1rem; padding:0; margin:0; accent-color:var(--accent); }
+    .notification-preview { padding:.9rem 1rem; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); overflow-wrap:anywhere; }
+    .notification-preview h2,.notification-preview p { margin:.25rem 0; }
+    .notification-preview h2 { font-size:1rem; }
+    .notification-preview p { white-space:pre-wrap; }
+    .notification-preview small { display:block; color:var(--muted); }
+    #notification-compose button[hidden] { display:none; }
+    .notification-full { grid-column:1/-1; }
+    .notification-bell { position:relative; z-index:55; margin-inline-start:auto; }
+    .notification-bell summary { display:flex; align-items:center; gap:.35rem; cursor:pointer; padding:.6rem; border:1px solid var(--line); border-radius:9px; color:var(--heading); }
+    .notification-bell summary::-webkit-details-marker { display:none; }
+    .notification-bell summary span { color:var(--accent-strong); font-size:.72rem; }
+    .notification-bell-panel { position:absolute; inset-inline-end:0; top:calc(100% + .4rem); width:min(22rem,calc(100vw - 2rem)); padding:1rem; border:1px solid var(--line); border-radius:10px; background:var(--surface); box-shadow:0 12px 30px color-mix(in srgb,var(--heading) 12%,transparent); }
+    .notification-bell-panel h2 { margin:0; font-size:1rem; }
+    .notification-bell-panel > a { display:inline-block; margin-top:.45rem; color:var(--accent-strong); font-weight:650; }
+}

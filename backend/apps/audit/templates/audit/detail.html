@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Activity details | Audit Trail{% endblock %}
+{% block body_class %} audit-workspace{% endblock %}
+{% block content %}
+<section class="reporting-page reporting-form-page">
+    <a class="report-back" href="{% url 'audit:home' %}">← Back to Audit Trail</a>
+    <article class="panel reporting-export-panel">
+        <header class="report-section-heading"><h2>Activity details</h2></header>
+        {% include 'audit/partials/event.html' %}
+    </article>
+</section>
+{% endblock %}

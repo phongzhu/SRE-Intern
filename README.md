@@ -69,6 +69,20 @@ bash scripts/stop.sh
 
 Python and template changes reload through the development mount. After changing CSS, vendor packages, or dependencies, run `bash scripts/start.sh` to rebuild and recollect static files.
 
+## Notification email queue
+
+Administrators can queue emails from **Notifications → Compose** by selecting **Also send through email**. Set `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL` in the app container's environment to use Mailcow SMTP. The default port is 587 with STARTTLS. For implicit TLS, set `EMAIL_PORT=465` and `EMAIL_USE_SSL=true`. Recreate the app container after changing its environment.
+
+Run this command once to process due deliveries, or schedule it on the Docker host for recurring processing.
+
+```bash
+bash scripts/manage.sh process_email_queue --limit 50
+```
+
+The worker retries failed attempts and marks the delivery failed after the third attempt. The Email Delivery tab shows the outcome. **Sent** means the SMTP server accepted the message. If a worker stops after SMTP accepts a message but before the database records it, a later run can deliver a duplicate.
+
+Run `bash scripts/manage.sh remind_weekly_reports` to remind active interns who have yet to submit this week. It sends at most one reminder per intern per week, so it can be run on the team's preferred reporting schedule.
+
 ## Get updates from GitHub
 
 Start with a clean working tree. Commit your changes on a feature branch first if needed:

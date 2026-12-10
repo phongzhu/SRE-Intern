@@ -6,6 +6,8 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.audit.models import AuditEvent
+from apps.audit.services import record_event
 from apps.common.permissions import is_portal_admin
 from ..forms import ExportForm
 from ..models import WeeklyReport
@@ -60,11 +62,15 @@ def export_pdf(request):
         document = render_docx(context)
         response = HttpResponse(document, content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
         response['Content-Disposition'] = f'attachment; filename="etap-{report_type}-report.docx"'
+        record_event(actor=request.user, module=AuditEvent.Module.REPORTS, action=AuditEvent.Action.EXPORT,
+                     description='Exported consolidated report', new={'format': 'DOCX', 'type': report_type})
         return response
     html = render_to_string('reporting/pdf/consolidated.html', context)
     pdf = render_pdf(html=html, base_url=request.build_absolute_uri('/'))
     response = HttpResponse(pdf, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="etap-{report_type}-report.pdf"'
+    record_event(actor=request.user, module=AuditEvent.Module.REPORTS, action=AuditEvent.Action.EXPORT,
+                 description='Exported consolidated report', new={'format': 'PDF', 'type': report_type})
     return response
 
 
@@ -79,4 +85,6 @@ def weekly_report_pdf(request, pk):
     pdf = render_pdf(html=html, base_url=request.build_absolute_uri('/'))
     response = HttpResponse(pdf, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="weekly-report-{report.pk}.pdf"'
+    record_event(actor=request.user, module=AuditEvent.Module.REPORTS, action=AuditEvent.Action.EXPORT,
+                 description='Exported weekly report PDF', target=report)
     return response
