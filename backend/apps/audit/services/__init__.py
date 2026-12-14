@@ -7,6 +7,8 @@ def record_event(*, actor, module, action, description, target=None, previous=No
         groups = set(actor.groups.values_list('name', flat=True))
         if actor.is_superuser or 'Admin' in groups:
             role = AuditEvent.Role.ADMIN
+        elif 'Mentor' in groups:
+            role = AuditEvent.Role.MENTOR
         elif 'Intern' in groups:
             role = AuditEvent.Role.INTERN
         else:

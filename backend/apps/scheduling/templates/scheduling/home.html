@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Intern Schedule | SRE Intern Portal{% endblock %}
+{% block page_loader %}{% endblock %}
+{% block body_class %} schedule-workspace{% endblock %}
+{% block content %}
+<section class="reporting-page" aria-label="Intern Schedule">
+    <div class="reporting-tabbar">
+        <nav class="reporting-tabs" aria-label="Schedule sections">
+            <a href="{% url 'scheduling:home' %}" {% if active_tab == 'schedule' %}aria-current="page"{% endif %}>Schedule</a>
+            {% if role == 'admin' %}<a href="?tab=rotations" {% if active_tab == 'rotations' %}aria-current="page"{% endif %}>Manage Rotations</a>{% endif %}
+            <a href="?tab=requests" {% if active_tab == 'requests' %}aria-current="page"{% endif %}>Requests</a>
+        </nav>
+        {% if active_tab == 'rotations' %}<a class="button report-primary-action" href="{% url 'scheduling:configure' %}">Create rotation</a>{% endif %}
+        {% if active_tab == 'requests' and role == 'intern' %}<a class="button report-primary-action" href="{% url 'scheduling:file_request' %}">File request</a>{% endif %}
+    </div>
+    {% if active_tab == 'schedule' %}
+        {% include "scheduling/matrix.html" %}
+        <section class="panel reporting-table-card schedule-day-summary" aria-labelledby="schedule-day-heading">
+            <header class="report-section-heading">
+                <h2 id="schedule-day-heading">Daily breakdown · <time datetime="{{ selected|date:'Y-m-d' }}">{{ selected|date:"l, F j, Y" }}</time></h2>
+            </header>
+            <dl class="schedule-summary-totals" aria-label="Daily availability totals">
+                {% for label, total in totals %}
+                    <div><dt>{{ label }}</dt><dd>{{ total }}</dd></div>
+                {% endfor %}
+            </dl>
+            {% if rows %}
+                <div class="schedule-day-grid">
+                    {% for heading, members in sections %}
+                        {% if members %}
+                            <div class="schedule-day-group">
+                                <h3>{{ heading }}</h3>
+                                <ul class="schedule-day-list">
+                                    {% for intern, cell in members %}
+                                        <li>
+                                            <strong><a href="{% url 'scheduling:cell' intern.pk selected|date:'Y-m-d' %}">{{ intern.get_full_name|default:intern.username }}</a></strong>
+                                            {% if cell.group or cell.hours %}<span>{% if cell.group %}{{ cell.group }}{% if cell.hours %} · {% endif %}{% endif %}{{ cell.hours }}</span>{% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    {% elif active_tab == 'rotations' %}
+        {% include "scheduling/rotations.html" %}
+    {% else %}
+        {% include "scheduling/requests.html" with heading="Pending requests" entries=pending %}
+        {% include "scheduling/requests.html" with heading="Request history" entries=history %}
+        {% if history.has_other_pages %}<nav class="report-pagination" aria-label="Request history pages">
+            {% if history.has_previous %}<a href="{% querystring page=history.previous_page_number %}">Previous</a>{% endif %}
+            <span>Page {{ history.number }} of {{ history.paginator.num_pages }}</span>
+            {% if history.has_next %}<a href="{% querystring page=history.next_page_number %}">Next</a>{% endif %}
+        </nav>{% endif %}
+    {% endif %}
+</section>
+{% endblock %}

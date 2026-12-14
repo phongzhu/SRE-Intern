@@ -1,0 +1,15 @@
+<div class="report-field{% if field.errors %} has-error{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="account-required" aria-hidden="true"> *</span>{% endif %}</label>
+    {% if field.name == 'password1' or field.name == 'password2' %}
+        <div class="account-password">
+            {{ field }}
+            <button class="account-password-toggle" type="button" data-account-password aria-controls="{{ field.id_for_label }}" aria-label="Show {{ field.label|lower }}" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="account-password-slash" d="m4 4 16 16"/></svg>
+            </button>
+        </div>
+    {% else %}
+        {{ field }}
+    {% endif %}
+    {% if field.help_text %}<div class="account-field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+    {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+</div>

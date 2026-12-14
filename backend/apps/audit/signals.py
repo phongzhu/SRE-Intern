@@ -13,7 +13,7 @@ Module = AuditEvent.Module
 # Only these structured values may be stored. The fields in the third column
 # can trigger an event but their contents never enter the audit record.
 TRACKED_MODELS = {
-    'accounts.user': (Module.USERS, ('username', 'is_active', 'is_staff', 'is_superuser'),
+    'accounts.user': (Module.USERS, ('username', 'is_active', 'is_staff', 'is_superuser', 'mentor_id'),
                       ('first_name', 'last_name', 'middle_name', 'suffix', 'email', 'avatar', 'company_logo', 'website_name', 'website_tagline')),
     'resources.resource': (Module.RESOURCES, ('kind', 'is_published'),
                            ('title', 'description', 'guide', 'document', 'link', 'resource_type')),

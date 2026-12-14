@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Manage resource types | SRE Intern Portal{% endblock %}
+{% block content %}
+<section class="reporting-page" aria-label="Manage resource types">
+    <section class="panel reporting-table-card">
+        <header class="report-section-heading"><h2>Resource types</h2></header>
+        <div class="reporting-table-scroll">
+            <table class="reporting-table">
+                <thead><tr><th scope="col">Type</th><th scope="col">Content</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                    {% for resource_type in resource_types %}
+                        <tr>
+                            <td>{{ resource_type.name }}</td><td>{{ resource_type.get_content_kind_display }}</td>
+                            <td><a href="{% url 'resources:remove_type' resource_type.pk %}" aria-label="Remove {{ resource_type.name }}">Remove</a></td>
+                        </tr>
+                    {% empty %}<tr><td colspan="3" class="report-empty">No resource types available.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+{% endblock %}

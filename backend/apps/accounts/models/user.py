@@ -38,6 +38,9 @@ THEME_MODE_CHOICES = (
 BRAND_COLOR_VALIDATOR = RegexValidator(r'^#[0-9A-Fa-f]{6}$', 'Enter a six-digit hex color, such as #293766.')
 
 class User(AbstractUser):
+    mentor = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='mentees',
+    )
     middle_name = models.CharField(max_length=150, blank=True)
     suffix = models.CharField(max_length=20, blank=True)
     email = models.EmailField(unique=True)

@@ -1,4 +1,6 @@
 ﻿@layer components {
+    .portal-field-icon { display: inline-block; width: .92em; height: .92em; margin-inline-end: .38em; vertical-align: -.12em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--accent-strong); }
+
     .site-header { display:flex; align-items:center; justify-content:flex-start; gap:1rem; min-height:76px; padding:1rem clamp(1rem,5vw,5rem); border-bottom:1px solid var(--line); background:var(--page); }
     .brand { display:flex; align-items:center; gap:.8rem; font-weight:750; color:var(--heading); font-family:var(--heading-font); font-size:1.05rem; }
     .brand-icon { display:grid; place-items:center; width:44px; height:44px; border-radius:14px; background:var(--heading); color:var(--brand-background); font-size:.86rem; letter-spacing:.05em; }

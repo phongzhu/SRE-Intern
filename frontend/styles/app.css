@@ -17,6 +17,8 @@
 @import "./pages/sandbox.css";
 @import "./pages/notifications.css";
 @import "./pages/audit.css";
+@import "./pages/tasks.css";
+@import "./pages/scheduling.css";
 @import "./foundation/responsive.css";
 
 @source "../../backend/apps/**/templates/**/*.html";

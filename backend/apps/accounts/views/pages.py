@@ -14,13 +14,14 @@ from django.urls import reverse
 
 from apps.notifications.services.notifications import notify
 from apps.common.permissions import is_portal_admin, portal_admin_required
+from apps.accounts.roles import INTERN
 from apps.accounts.selectors.workspace import get_workspace_branding
 from ..forms import ManagedUserCreateForm, ManagedUserForm, ProfileSettingsForm
 from ..models import User
 
 @portal_admin_required
 def home(request):
-    users = User.objects.prefetch_related('groups').order_by('last_name', 'first_name', 'username')
+    users = User.objects.select_related('mentor').prefetch_related('groups').order_by('last_name', 'first_name', 'username')
     query = request.GET.get('q', '').strip()
     if query:
         users = users.filter(
@@ -34,9 +35,6 @@ def home(request):
     return render(request, 'accounts/home.html', {
         'users': page,
         'query': query,
-        'total_users': paginator.count,
-        'active_users': User.objects.filter(is_active=True).count(),
-        'role_groups': Group.objects.filter(name__in=('Admin', 'Intern')).order_by('name'),
     })
 
 
@@ -47,7 +45,7 @@ def create_user(request):
         if form.is_valid():
             with transaction.atomic():
                 user = form.save()
-                if user.groups.filter(name='Intern').exists():
+                if user.groups.filter(name=INTERN).exists():
                     notify(
                         users=[user], title='Portal account created',
                         message='Your internship portal account is ready.',
@@ -57,7 +55,7 @@ def create_user(request):
             return redirect('accounts:home')
     else:
         form = ManagedUserCreateForm(
-            initial={'groups': Group.objects.filter(name='Intern')},
+            initial={'groups': Group.objects.filter(name=INTERN).first()},
             can_manage_roles=request.user.is_superuser,
         )
     return render(request, 'accounts/user_form.html', {'form': form, 'page_title': 'Add an account'})

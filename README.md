@@ -6,7 +6,7 @@ An Ubuntu-friendly Django starter for the SRE Intern Portal proposal. This repos
 
 - Custom user model created before the first migration, with separate middle name and suffix fields.
 - Session login, POST logout, password change, protected dashboard, and portal-native user management.
-- Admin and Intern roles, with server-side checks on User Management and Audit Trail. `/admin/` opens the portal UI; advanced Django administration is available at `/technical-admin/`.
+- Admin, Intern, and Mentor roles, with administrator-only access to User Management and Audit Trail. Administrators assign mentors on intern accounts, and mentors see their assigned interns on Home. `/admin/` opens the portal UI; advanced Django administration is available at `/technical-admin/`.
 - Administrator-managed resource library with guides, protected document downloads, and links for interns.
 - Feature folders for accounts, resources, reporting, sandbox, audit, and notifications.
 - Docker Compose with PostgreSQL 18, Django, Nginx, persistent database/media storage, and local-only port 8080.

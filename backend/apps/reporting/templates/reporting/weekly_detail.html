@@ -6,6 +6,7 @@
     {% if report.feedback %}<section class="report-feedback"><strong>Administrator feedback</strong><p>{{ report.feedback|linebreaksbr }}</p></section>{% endif %}
     <div class="report-detail-grid"><section class="panel report-content-card">
         <dl class="report-detail-facts"><div><dt>Reporting period</dt><dd>{{ report.week_start|date:"M j" }} – {{ report.week_end|date:"M j, Y" }}</dd></div><div><dt>Revision</dt><dd>Version {{ report.revision_number }}</dd></div><div><dt>Status</dt><dd>{{ report.get_status_display }}</dd></div></dl>
+        {% if daily_accomplishments %}<section class="report-prose-section"><h2>Completed tasks from daily reports</h2>{% include "reporting/partials/daily_tasks.html" with rows=daily_accomplishments %}</section>{% endif %}
         <section class="report-prose-section"><h2>Tasks accomplished</h2><div class="report-prose">{{ report.tasks_accomplished|linebreaks }}</div></section>
         <section class="report-prose-section"><h2>Technical findings</h2><div class="report-prose">{{ report.technical_findings|linebreaks }}</div></section>
         <section class="report-prose-section"><h2>Skills and knowledge gained</h2><div class="report-prose">{{ report.skills_gained|linebreaks }}</div></section>

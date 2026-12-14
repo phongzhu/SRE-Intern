@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+{% block scripts %}{% if show_availability %}<script src="{% static 'js/task-availability.js' %}" defer></script>{% endif %}{% endblock %}
+{% block title %}{{ page_title }} | Task Management{% endblock %}
+{% block body_class %} task-workspace{% endblock %}
+{% block content %}
+<section class="reporting-page reporting-form-page">
+    <a class="report-back" href="{% url 'tasks:home' %}">← Back to Task Management</a>
+    <header class="reporting-heading"><h1>{{ page_title }}</h1></header>
+    <form method="post" class="panel report-form-card" {% if show_availability %}data-task-availability="{% url 'tasks:availability' %}"{% endif %}>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="report-form-grid">{% include "reporting/partials/form_fields.html" %}</div>
+        {% if show_availability %}<ul class="review-event-list" data-task-availability-results aria-live="polite" hidden></ul>{% endif %}
+        {% if availability %}
+            <section class="reporting-table-card" aria-label="Schedule availability">
+                <header class="report-section-heading"><h2>Schedule availability</h2></header>
+                <ul class="review-event-list">
+                    {% for intern, days in availability %}<li>{{ intern.get_full_name|default:intern.username }} · <strong>{{ days.0.label }}{% if days.0.hours %} · {{ days.0.hours }}{% endif %}</strong></li>{% endfor %}
+                </ul>
+                <label class="account-active-option"><input type="checkbox" name="confirm_unscheduled"><span>Allow assignment on a non-working, unconfigured, or approved absence date</span></label>
+            </section>
+        {% endif %}
+        <div class="report-form-actions">
+            <a class="button button-quiet" href="{% url 'tasks:home' %}">Cancel</a>
+            {% if show_availability %}<button class="button button-quiet" name="intent" value="preview">Check availability</button>{% endif %}
+            <button class="button" name="intent" value="save">{{ button }}</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

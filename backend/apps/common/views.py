@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
+from apps.accounts.roles import INTERN, MENTOR
 from apps.notifications.selectors.inbox import published_announcements
 
 from .permissions import is_portal_admin
@@ -31,9 +32,22 @@ def dashboard(request):
         'is_portal_admin': is_admin,
     }
 
+    if not is_admin:
+        roles = set(user.groups.values_list('name', flat=True))
+        if MENTOR in roles:
+            context['mentored_interns'] = user.mentees.filter(
+                groups__name=INTERN, is_active=True,
+            ).order_by('first_name', 'last_name', 'username')
+            context['show_mentees'] = True
+        if INTERN in roles:
+            context['assigned_mentor'] = user.mentor
+
     if is_admin:
         recent_since = now - timedelta(days=7)
-        interns = get_user_model().objects.exclude(Q(is_superuser=True) | Q(groups__name='Admin'))
+        interns = get_user_model().objects.exclude(
+            Q(is_superuser=True) | Q(groups__name='Admin')
+            | (Q(groups__name=MENTOR) & ~Q(groups__name=INTERN)),
+        )
         awaiting_sign_in = Q(is_active=True, last_login__isnull=True)
         context['account_counts'] = interns.aggregate(
             active=Count('pk', filter=Q(is_active=True)),

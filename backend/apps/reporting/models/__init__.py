@@ -123,3 +123,5 @@ class WeeklyReportReview(models.Model):
 
     class Meta:
         ordering = ('-created_at',)
+
+from .daily import DailyReport  # noqa: F401

@@ -1,0 +1,13 @@
+@layer components {
+    .task-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+    .task-filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+    .task-table-scroll { max-height: min(56dvh, 34rem); }
+    .task-table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+    @media (max-width: 1100px) {
+        .task-workspace .page-shell { padding-bottom: 12rem; }
+    }
+}
+
+@layer components {
+    .task-workspace [data-task-availability-results][hidden] { display: none; }
+}

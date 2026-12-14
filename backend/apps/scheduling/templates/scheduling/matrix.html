@@ -1,0 +1,49 @@
+<section class="panel reporting-table-card schedule-calendar-card">
+    <header class="report-section-heading"><h2>{% if person %}{{ person.get_full_name|default:person.username }} · {{ month|date:"F Y" }}{% else %}Week of {{ week_start|date:"M j" }} – {{ week_end|date:"M j, Y" }}{% endif %}</h2>
+        <div class="report-heading-actions schedule-period-controls" role="group" aria-label="Calendar navigation">
+            {% if person %}
+            {% if role != 'intern' %}<a class="button button-quiet" href="{% querystring intern=None date=selected|date:'Y-m-d' month=None focus=None tab=None %}">Team schedule</a>{% endif %}
+            <a class="button button-quiet" href="{% querystring month=previous|date:'Y-m' date=None focus=None tab=None %}">Previous month</a>
+            <a class="button button-quiet" href="{% querystring month=None date=None focus=None tab=None %}">Current month</a>
+            <a class="button button-quiet" href="{% querystring month=next|date:'Y-m' date=None focus=None tab=None %}">Next month</a>
+            {% else %}
+            <a class="button button-quiet" href="{% querystring date=previous_week|date:'Y-m-d' month=None focus=None tab=None %}">Previous week</a>
+            <a class="button button-quiet" href="{% querystring date=today|date:'Y-m-d' month=None focus=None tab=None %}">Current week</a>
+            <a class="button button-quiet" href="{% querystring date=next_week|date:'Y-m-d' month=None focus=None tab=None %}">Next week</a>
+            {% endif %}
+        </div>
+    </header>
+    {% if person %}
+        {% include "scheduling/month_calendar.html" %}
+    {% else %}
+    <form class="report-filters schedule-team-filters" method="get" aria-label="Filter team schedule">
+        <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+        <label>Search interns<input type="search" name="q" value="{{ query }}"></label>
+        <label>Group<select name="group"><option value="">All groups</option>{% for group in groups %}<option value="{{ group.pk }}" {% if request.GET.group == group.pk|stringformat:"s" %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select></label>
+        <button class="button button-quiet">Apply filters</button>
+    </form>
+    <div class="reporting-table-scroll schedule-matrix-scroll" role="region" aria-label="Weekly schedule matrix" tabindex="0">
+        <table class="reporting-table schedule-matrix">
+            <thead><tr><th scope="col">Intern / group</th>{% for day in dates %}<th scope="col" class="{% if day == selected %}schedule-selected{% elif day == today %}schedule-today{% endif %}"><a class="schedule-day-link" href="{% querystring date=day|date:'Y-m-d' month=None focus=None tab=None %}" aria-label="{{ day|date:'l, F j, Y' }}{% if day == today %} (today){% endif %}" {% if day == selected %}aria-current="date"{% endif %}><span>{{ day|date:"D" }}</span><small>{{ day|date:"M j" }}</small></a></th>{% endfor %}</tr></thead>
+            <tbody>
+                {% for intern, cells, group_names in rows %}
+                    <tr><th scope="row"><a class="schedule-intern-link" href="{% url 'scheduling:home' %}?intern={{ intern.pk }}&amp;date={{ selected|date:'Y-m-d' }}">{{ intern.get_full_name|default:intern.username }}</a>{% if group_names %}<small>{{ group_names }}</small>{% endif %}</th>
+                        {% for cell in cells %}<td class="{% if cell.date == selected %}schedule-selected{% elif cell.date == today %}schedule-today{% endif %}">
+                            <a class="schedule-code schedule-{{ cell.availability }}" href="{% url 'scheduling:cell' intern.pk cell.date|date:'Y-m-d' %}" title="{{ cell.label }}{% if cell.hours %} · {{ cell.hours }}{% endif %}" aria-label="{{ intern.get_full_name|default:intern.username }}, {{ cell.date|date:'M j' }}, {{ cell.label }}">{{ cell.code }}</a>
+                        </td>{% endfor %}
+                    </tr>
+                {% empty %}<tr><td colspan="{{ dates|length|add:1 }}" class="report-empty">No interns match this schedule view.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    <ul class="schedule-legend" aria-label="Schedule legend">
+        <li><span class="schedule-code schedule-full">DAY</span> Full day</li>
+        <li><span class="schedule-code schedule-morning">AM</span> Morning only</li>
+        <li><span class="schedule-code schedule-afternoon">PM</span> Afternoon only</li>
+        <li><span class="schedule-code schedule-absence">ABS</span> Approved absence</li>
+        <li><span class="schedule-code schedule-off">OFF</span> Rest day</li>
+        <li><span class="schedule-code schedule-holiday">HOL</span> Holiday</li>
+        <li><span class="schedule-code schedule-unconfigured">—</span> Unconfigured</li>
+    </ul>
+</section>

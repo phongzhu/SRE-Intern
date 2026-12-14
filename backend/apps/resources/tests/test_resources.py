@@ -1,3 +1,5 @@
+from io import BytesIO
+from zipfile import ZipFile
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
@@ -6,7 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from ..models import Resource
+from ..models import Resource, ResourceType
 
 
 class ResourceLibraryTests(TestCase):
@@ -144,3 +146,94 @@ class ResourceLibraryTests(TestCase):
         response = self.client.get(reverse('resources:home'), {'q': 'monitoring', 'kind': 'link'})
         self.assertContains(response, 'Metrics reference')
         self.assertNotContains(response, 'Monitoring guide')
+
+    def test_link_action_opens_external_site_and_document_preview_respects_visibility(self):
+        link = Resource.objects.create(
+            title='Reference site', kind=Resource.Kind.LINK,
+            link='https://example.test/reference', is_published=True,
+        )
+        document = Resource.objects.create(
+            title='Previewable document', kind=Resource.Kind.DOCUMENT,
+            document=SimpleUploadedFile('preview.txt', b'<script>plain text</script>'),
+            is_published=True,
+        )
+        preview = reverse('resources:preview', args=[document.pk])
+        self.client.force_login(self.intern)
+        response = self.client.get(reverse('resources:home'))
+        self.assertContains(response, f'href="{link.link}" target="_blank" rel="noopener noreferrer"')
+        self.assertContains(self.client.get(reverse('resources:detail', args=[document.pk])), f'src="{preview}"')
+        response = self.client.get(preview)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response['Content-Disposition'], 'inline; filename="preview.txt"')
+        self.assertEqual(response['X-Frame-Options'], 'SAMEORIGIN')
+        self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
+        self.assertEqual(b''.join(response.streaming_content), b'<script>plain text</script>')
+        document.is_published = False
+        document.save(update_fields=('is_published',))
+        self.assertEqual(self.client.get(preview).status_code, 404)
+
+    def test_word_document_has_inline_text_and_admin_replacement_controls(self):
+        file = BytesIO()
+        with ZipFile(file, 'w') as package:
+            package.writestr('word/document.xml', '<document><p><t>Incident checklist</t></p></document>')
+        resource = Resource.objects.create(
+            title='Office document', kind=Resource.Kind.DOCUMENT,
+            document=SimpleUploadedFile('checklist.docx', file.getvalue()), is_published=True,
+        )
+        detail = reverse('resources:detail', args=[resource.pk])
+        self.client.force_login(self.administrator)
+        response = self.client.get(detail)
+        self.assertContains(response, 'Incident checklist')
+        self.assertContains(response, 'Edit resource')
+        self.assertNotContains(response, 'Replace file')
+        editor = self.client.get(reverse('resources:edit', args=[resource.pk]))
+        self.assertContains(editor, 'Preview current file')
+        self.assertContains(editor, 'Replace file')
+
+        self.client.force_login(self.intern)
+        response = self.client.get(detail)
+        self.assertContains(response, 'Incident checklist')
+        self.assertNotContains(response, 'Replace file')
+
+    def test_remove_type_requires_current_review_and_moves_compatible_resources(self):
+        source = ResourceType.objects.create(name='Old runbooks', content_kind='guide')
+        destination = ResourceType.objects.create(name='New runbooks', content_kind='guide')
+        wrong_kind = ResourceType.objects.create(name='External sites', content_kind='link')
+        resource = Resource.objects.create(title='Review checklist', kind='guide', resource_type=source.name, guide='Checklist')
+        self.client.force_login(self.intern)
+        path = reverse('resources:remove_type', args=(source.pk,))
+        self.assertEqual(self.client.get(path).status_code, 403)
+        self.client.force_login(self.administrator)
+        review = self.client.get(path)
+        self.assertContains(review, resource.title)
+        token = review.context['confirmation']
+        result = self.client.post(path, {'confirmation': token, 'action': 'move', 'replacement': wrong_kind.pk})
+        self.assertEqual(result.status_code, 400)
+        another = Resource.objects.create(title='New checklist', kind='guide', resource_type=source.name, guide='More')
+        result = self.client.post(path, {'confirmation': token, 'action': 'delete_resources'})
+        self.assertEqual(result.status_code, 409)
+        self.assertContains(result, another.title, status_code=409)
+        token = result.context['confirmation']
+        self.assertRedirects(self.client.post(path, {
+            'confirmation': token, 'action': 'move', 'replacement': destination.pk,
+        }), reverse('resources:manage_types'))
+        self.assertFalse(ResourceType.objects.filter(pk=source.pk).exists())
+        self.assertEqual(Resource.objects.filter(resource_type=destination.name).count(), 2)
+
+    def test_confirmed_removal_deletes_linked_file_after_commit(self):
+        source = ResourceType.objects.create(name='Old files', content_kind='document')
+        resource = Resource.objects.create(title='Old file', kind='document', resource_type=source.name,
+                                           document=SimpleUploadedFile('old.txt', b'Example'))
+        storage, name = resource.document.storage, resource.document.name
+        self.client.force_login(self.administrator)
+        path = reverse('resources:remove_type', args=(source.pk,))
+        review = self.client.get(path)
+        self.assertContains(review, 'old.txt')
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(path, {
+                'confirmation': review.context['confirmation'], 'action': 'delete_resources',
+            })
+        self.assertRedirects(response, reverse('resources:manage_types'))
+        self.assertFalse(storage.exists(name))
+        self.assertFalse(Resource.objects.filter(pk=resource.pk).exists())

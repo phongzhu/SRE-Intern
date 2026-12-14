@@ -1,48 +1,50 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ page_title }} | User Management{% endblock %}
+{% block scripts %}<script src="{% static 'js/account-form.js' %}" defer></script>{% endblock %}
 {% block content %}
-<header class="accounts-heading">
-    <div>
-        <p class="eyebrow">USER MANAGEMENT</p>
-        <h1>{{ page_title }}</h1>
-        <p class="lead">Account details and portal access are managed here.</p>
-    </div>
-</header>
-
-<form class="account-edit-form panel" method="post" novalidate>
-    {% csrf_token %}
-    {% if form.errors %}<div hidden data-dialog-trigger data-dialog-kind="error" data-dialog-title="Check this account" data-dialog-message="Please correct the highlighted fields, then save again."></div>{% endif %}
-    {% if form.non_field_errors %}<div class="notice notice-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-    <div class="account-form-fields">
-        {% for field in form %}
-            {% if field.name != 'groups' and field.name != 'is_active' %}
-            <div class="account-form-field {% if field.errors %}has-error{% endif %}">
-                {{ field.label_tag }}{{ field }}
-                {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
-                {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </div>
-            {% endif %}
-        {% endfor %}
-    </div>
-
-    {% if form.groups %}
-    <fieldset class="account-role-fieldset">
-        <legend>{{ form.groups.label }}</legend>
-        <p class="helptext">{{ form.groups.help_text }}</p>
-        <div class="account-role-options">{{ form.groups }}</div>
-        {% for error in form.groups.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-    </fieldset>
-    {% endif %}
-
-    {% if managed_user %}
-    <label class="account-active-option" for="id_is_active">
-        {{ form.is_active }}<span><strong>Account is active</strong><small>Inactive accounts cannot sign in.</small></span>
-    </label>
-    {% endif %}
-
-    <div class="account-form-actions">
-        <a class="button button-quiet" href="{% url 'accounts:home' %}">Cancel</a>
-        <button class="button" type="submit">Save account</button>
-    </div>
-</form>
+<section class="reporting-page account-editor" aria-label="{{ page_title }}">
+    <form class="panel report-form-card" method="post" data-account-form data-intern-role="{{ form.intern_role_id|default_if_none:'' }}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="notice notice-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="account-editor-columns">
+            <section class="account-editor-section" aria-labelledby="account-identity">
+                <h2 id="account-identity"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg>Account details</h2>
+                <div class="report-form-grid">
+                    {% include "accounts/partials/managed_field.html" with field=form.username %}
+                    {% include "accounts/partials/managed_field.html" with field=form.email %}
+                    {% include "accounts/partials/managed_field.html" with field=form.first_name %}
+                    {% include "accounts/partials/managed_field.html" with field=form.middle_name %}
+                    {% include "accounts/partials/managed_field.html" with field=form.last_name %}
+                    {% include "accounts/partials/managed_field.html" with field=form.suffix %}
+                </div>
+            </section>
+            <section class="account-editor-section" aria-labelledby="account-access">
+                <h2 id="account-access"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2"/></svg>Portal access</h2>
+                {% if form.groups %}
+                    {% include "accounts/partials/managed_field.html" with field=form.groups %}
+                    <div data-account-mentor {% if form.groups.value|stringformat:"s" != form.intern_role_id|stringformat:"s" %}hidden{% endif %}>
+                        {% include "accounts/partials/managed_field.html" with field=form.mentor %}
+                    </div>
+                {% endif %}
+                {% if form.password1 %}
+                    <div class="report-form-grid">
+                        {% include "accounts/partials/managed_field.html" with field=form.password1 %}
+                        {% include "accounts/partials/managed_field.html" with field=form.password2 %}
+                    </div>
+                {% endif %}
+                {% if managed_user %}
+                    <label class="account-active-option" for="{{ form.is_active.id_for_label }}">
+                        {{ form.is_active }}<span><strong>Account is active</strong><small>Inactive accounts cannot sign in.</small></span>
+                    </label>
+                    {{ form.is_active.errors }}
+                {% endif %}
+            </section>
+        </div>
+        <div class="report-form-actions">
+            <a class="button button-quiet" href="{% url 'accounts:home' %}">Cancel</a>
+            <button class="button" type="submit">Save account</button>
+        </div>
+    </form>
+</section>
 {% endblock %}

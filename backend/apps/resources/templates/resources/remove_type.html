@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Remove {{ resource_type.name }} | SRE Intern Portal{% endblock %}
+{% block content %}
+<section class="reporting-page reporting-form-page">
+    <header class="reporting-heading"><div><h1>Remove {{ resource_type.name }}</h1>
+        <p>{% if linked_resources %}Review the linked resources before choosing what to do with them.{% else %}This type has no linked resources.{% endif %}</p>
+    </div></header>
+    <section class="panel report-form-card">
+        {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+        {% if linked_resources %}
+            <div class="reporting-table-scroll">
+                <table class="reporting-table">
+                    <thead><tr><th scope="col">Linked resource</th><th scope="col">File</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                        {% for resource in linked_resources %}
+                            <tr><td><a href="{% url 'resources:detail' resource.pk %}">{{ resource.title }}</a></td>
+                                <td>{{ resource.document_name|default:"—" }}</td><td>{% include "resources/status.html" %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        <form method="post" class="report-export-form">
+            {% csrf_token %}<input type="hidden" name="confirmation" value="{{ confirmation }}">
+            {% if linked_resources %}
+                {% if replacements %}
+                    <label class="report-field">Move all linked resources to
+                        <select name="replacement"><option value="">Select a type</option>
+                            {% for replacement in replacements %}<option value="{{ replacement.pk }}">{{ replacement.name }}</option>{% endfor %}
+                        </select>
+                    </label>
+                {% else %}
+                    <p class="report-threshold-note">No compatible destination type exists. Create another type with the same content format before moving these resources.</p>
+                {% endif %}
+                <p>Permanently deleting this type and its resources also removes their uploaded files.</p>
+            {% endif %}
+            <div class="report-form-actions">
+                <a class="button button-quiet" href="{% url 'resources:manage_types' %}">Cancel</a>
+                {% if linked_resources %}
+                    <button class="button button-quiet" name="action" value="delete_resources">Delete type and {{ linked_resources|length }} resource{{ linked_resources|length|pluralize }}</button>
+                    {% if replacements %}<button class="button" name="action" value="move">Move resources and remove type</button>{% endif %}
+                {% else %}
+                    <button class="button" name="action" value="remove_empty">Remove type</button>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+</section>
+{% endblock %}

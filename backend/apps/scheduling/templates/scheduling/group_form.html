@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Schedule group | Intern Schedule{% endblock %}
+{% block body_class %} schedule-workspace{% endblock %}
+{% block content %}
+<section class="reporting-page reporting-form-page">
+    <header class="reporting-heading"><h1>{% if group %}Edit schedule group{% else %}Create schedule group{% endif %}</h1></header>
+    <form method="post" class="panel report-form-card">
+        {% csrf_token %}{{ form.non_field_errors }}
+        {% include "reporting/partials/form_fields.html" %}
+        <p class="report-threshold-note">Group changes apply to future rotation assignments.</p>
+        <div class="report-form-actions"><a class="button button-quiet" href="{% url 'scheduling:home' %}?tab=rotations">Cancel</a><button class="button">Save group</button></div>
+    </form>
+</section>
+{% endblock %}

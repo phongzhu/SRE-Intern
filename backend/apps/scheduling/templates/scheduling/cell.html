@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Schedule details | Intern Schedule{% endblock %}
+{% block body_class %} schedule-workspace{% endblock %}
+{% block content %}
+<section class="reporting-page reporting-form-page">
+    <a class="report-back" href="{% url 'scheduling:home' %}?intern={{ intern.pk }}&amp;date={{ cell.date|date:'Y-m-d' }}">← Back to schedule</a>
+    <header class="reporting-heading"><div><h1>{{ intern.get_full_name|default:intern.username }}</h1><p>{{ cell.date|date:"l, F j, Y" }}</p></div></header>
+    <section class="panel report-form-card">
+        <dl class="report-detail-facts">
+            <div><dt>Original availability</dt><dd>{{ cell.original_label }}</dd></div>
+            <div><dt>Effective availability</dt><dd>{{ cell.label }}</dd></div>
+            {% if cell.group %}<div><dt>Group</dt><dd>{{ cell.group }}</dd></div>{% endif %}
+            <div><dt>Scheduled hours</dt><dd>{{ cell.hours|default:"—" }}</dd></div>
+        </dl>
+        {% if cell.approved %}<p class="report-threshold-note">An approved request determines the effective availability.</p>{% endif %}
+        {% if form and not cell.approved %}
+            <form class="report-export-form" method="post">
+                {% csrf_token %}{{ form.non_field_errors }}
+                {% include "reporting/partials/form_fields.html" %}
+                <div class="report-form-actions">
+                    <a class="button button-quiet" href="{% url 'scheduling:home' %}?intern={{ intern.pk }}&amp;date={{ cell.date|date:'Y-m-d' }}">Cancel</a>
+                    <button class="button">Save adjustment</button>
+                </div>
+            </form>
+        {% elif role == 'intern' and cell.is_working and not cell.approved and cell.date >= today %}
+            <div><a class="button" href="{% url 'scheduling:file_request' %}?intern={{ intern.pk }}&amp;date={{ cell.date|date:'Y-m-d' }}">File request</a></div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

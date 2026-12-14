@@ -2,15 +2,7 @@
 {% block title %}Reports | SRE Intern Portal{% endblock %}
 {% block content %}
 <main class="reporting-page">
-    <div class="reporting-tabbar">
-        <nav class="reporting-tabs" aria-label="Reporting sections">
-            <a href="{% url 'reporting:home' %}?tab=overview" {% if active_tab == 'overview' %}aria-current="page"{% endif %}>Overview</a>
-            <a href="{% url 'reporting:home' %}?tab=observations" {% if active_tab == 'observations' %}aria-current="page"{% endif %}>Monitoring observations</a>
-            <a href="{% url 'reporting:home' %}?tab=weekly" {% if active_tab == 'weekly' %}aria-current="page"{% endif %}>Weekly reports</a>
-            <a href="{% url 'reporting:home' %}?tab=exports" {% if active_tab == 'exports' %}aria-current="page"{% endif %}>Report exports</a>
-        </nav>
-        <a class="button report-primary-action" href="{% url 'reporting:home' %}?tab=exports">Generate report</a>
-    </div>
+    {% include "reporting/partials/navigation.html" with show_export_action=True %}
 
     {% if active_tab == 'overview' %}
         <section class="reporting-metrics" aria-label="Reporting summary">

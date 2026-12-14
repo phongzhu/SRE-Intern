@@ -1,0 +1,16 @@
+<div class="reporting-table-scroll">
+    <table class="reporting-table">
+        <thead><tr><th scope="col">Task</th><th scope="col">Type</th><th scope="col">Work date</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+            {% for row in rows %}
+                <tr><td><strong>{{ row.title }}</strong>
+                    {% for update in row.updates %}
+                        {% if update.remarks %}<small>{{ update.remarks }}</small>{% endif %}
+                        {% if update.issues %}<small>Issues: {{ update.issues }}</small>{% endif %}
+                        {% if update.completion_notes %}<small>Completion: {{ update.completion_notes }}</small>{% endif %}
+                    {% endfor %}
+                </td><td>{{ row.kind }}</td><td>{{ row.work_date }}</td><td>{{ row.status_label }}</td></tr>
+            {% empty %}<tr><td colspan="4" class="report-empty">No tasks to include.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>

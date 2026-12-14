@@ -54,6 +54,17 @@
     .status-pending { border-color:color-mix(in srgb,#b47a12 22%,var(--line)); background:color-mix(in srgb,#e4b148 11%,var(--surface)); color:#94630a; }
     .status-revision { border-color:color-mix(in srgb,#b34b36 20%,var(--line)); background:color-mix(in srgb,#d66a53 10%,var(--surface)); color:#a04431; }
     .status-approved { border-color:color-mix(in srgb,#27845d 20%,var(--line)); background:color-mix(in srgb,#39a975 10%,var(--surface)); color:#21704f; }
+    .uniform-table-pills .report-status {
+        width: 6.5rem;
+        min-height: 1.55rem;
+        justify-content: center;
+        border-color: var(--line);
+        background: var(--accent-soft);
+        color: var(--accent-strong);
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
     .condition-normal { color:#21704f; }
     .condition-caution { color:#94630a; }
     .condition-critical { color:#a04431; }

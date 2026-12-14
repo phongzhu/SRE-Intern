@@ -1,6 +1,6 @@
 @layer components {
-    .mascot-companion { position:fixed; z-index:35; right:16px; bottom:14px; width:215px; height:250px; pointer-events:none; }
-    .mascot-assistant-panel { position:absolute; z-index:2; right:190px; bottom:166px; width:min(278px,calc(100vw - 64px)); padding:1rem 1rem .9rem; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--text); box-shadow:0 12px 32px color-mix(in srgb,var(--brand-primary) 16%,transparent); pointer-events:auto; transform-origin:bottom right; animation:assistant-panel-in .2s ease-out both; }
+    .mascot-companion { position:fixed; z-index:35; right:16px; bottom:14px; width:96px; height:112px; pointer-events:none; }
+    .mascot-assistant-panel { position:absolute; z-index:2; right:82px; bottom:80px; width:min(278px,calc(100vw - 64px)); padding:1rem 1rem .9rem; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--text); box-shadow:0 12px 32px color-mix(in srgb,var(--brand-primary) 16%,transparent); pointer-events:auto; transform-origin:bottom right; animation:assistant-panel-in .2s ease-out both; }
     .mascot-assistant-panel[hidden] { display:none; }
     .mascot-assistant-panel::after { position:absolute; right:-8px; bottom:18px; width:14px; height:14px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--surface); content:""; transform:rotate(-45deg); }
     .mascot-assistant-heading { display:flex; align-items:center; gap:.5rem; margin:0 1.9rem .55rem 0; }
@@ -19,15 +19,15 @@
     @keyframes assistant-panel-in { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
     @media (max-width:700px) {
         body.sidebar-expanded .mascot-companion { display:none; }
-        .mascot-companion { width:145px; height:170px; right:10px; bottom:10px; }
+        .mascot-companion { right:10px; bottom:10px; }
         .mascot-companion-toggle { width:100%; height:100%; right:0; bottom:0; }
-        .mascot-assistant-panel { right:112px; bottom:145px; width:min(270px,calc(100vw - 32px)); padding:.85rem; }
-        .mascot-assistant-panel::after { right:11px; bottom:-8px; transform:rotate(45deg); }
+        .mascot-assistant-panel { right:0; bottom:calc(100% + 10px); width:min(270px,calc(100vw - 32px)); padding:.85rem; }
+        .mascot-assistant-panel::after { right:40px; bottom:-8px; transform:rotate(45deg); }
     }
     @media (max-width:380px) {
-        .mascot-companion { width:122px; height:144px; right:8px; bottom:8px; }
+        .mascot-companion { right:8px; bottom:8px; }
         .mascot-companion-toggle { width:100%; height:100%; }
-        .mascot-assistant-panel { right:92px; bottom:124px; width:min(255px,calc(100vw - 24px)); }
+        .mascot-assistant-panel { width:min(255px,calc(100vw - 24px)); }
     }
     @media (prefers-reduced-motion:reduce) {
         .mascot-assistant-panel { animation:none; }

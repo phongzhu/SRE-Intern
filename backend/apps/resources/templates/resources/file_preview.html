@@ -1,0 +1,45 @@
+<section class="resource-preview" aria-label="Document preview">
+    <div class="resource-preview-bar">
+        <strong data-file-label>{{ resource.document_name }}</strong>{% if word_preview %}<small>Word preview</small>{% endif %}
+    </div>
+    {% if previewable %}
+        <iframe loading="lazy" title="Preview of {{ resource.document_name }}" src="{% url 'resources:preview' resource.pk %}"></iframe>
+    {% elif word_preview %}
+        <div class="resource-word-viewer" tabindex="0" role="region" aria-label="Word document content">
+            <div class="resource-word-page">
+                {% for block in word_preview %}
+                    {% if block.kind == 'heading' %}
+                        <h2>{{ block.cells.0 }}</h2>
+                    {% elif block.kind == 'table' %}
+                        <div class="resource-word-table-scroll" tabindex="0" role="region" aria-label="Document table">
+                            <table class="resource-word-table">
+                                <tbody>
+                                    {% for row in block.rows %}
+                                        <tr>
+                                            {% for cell in row.cells %}
+                                                {% if row.header %}<th scope="col">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}
+                                            {% endfor %}
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% elif block.kind == 'toc' %}
+                        <div class="resource-word-row">
+                            {% for cell in block.cells %}<span>{{ cell }}</span>{% endfor %}
+                        </div>
+                    {% else %}
+                        <p>{{ block.cells.0 }}</p>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    {% elif office_preview %}
+        <div class="resource-office-preview resource-reading-panel">
+            <p class="resource-preview-note">Text preview · Download for the original layout</p>
+            {% for line in office_preview %}<p>{{ line }}</p>{% endfor %}
+        </div>
+    {% else %}
+        <p>Download this file to open it in a compatible app.</p>
+    {% endif %}
+</section>

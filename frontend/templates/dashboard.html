@@ -25,13 +25,21 @@
                             <path d="M4 4h5a2 2 0 0 1 2 2v10a2 2 0 0 0-2-2H4zm7 2a2 2 0 0 1 2-2h4v10h-4a2 2 0 0 0-2 2"/>
                         {% endif %}
                     </svg>
-                    {% if is_portal_admin %}Intern activity{% else %}My internship{% endif %}
+                    {% if is_portal_admin %}Intern activity{% elif show_mentees %}Assigned interns{% else %}My internship{% endif %}
                 </h2>
                 {% if is_portal_admin %}
                     <dl class="dashboard-metrics">
                         <div><dt>Active intern accounts</dt><dd>{{ account_counts.active }}</dd></div>
                         <div><dt>Interns with a sign-in in the last 7 days</dt><dd>{{ account_counts.recently_signed_in }}</dd></div>
                     </dl>
+                {% elif show_mentees %}
+                    <ul class="dashboard-attention-list">
+                        {% for intern in mentored_interns %}
+                            <li>{{ intern.get_full_name|default:intern.username }}</li>
+                        {% empty %}<li>No interns are assigned to you yet.</li>{% endfor %}
+                    </ul>
+                {% elif assigned_mentor %}
+                    <p class="dashboard-empty">Mentor: <strong>{{ assigned_mentor.get_full_name|default:assigned_mentor.username }}</strong>{% if not assigned_mentor.is_active %} (inactive){% endif %}</p>
                 {% else %}
                     <p class="dashboard-empty">No internship assignments or report deadlines are available yet.</p>
                 {% endif %}

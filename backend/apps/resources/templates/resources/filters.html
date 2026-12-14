@@ -1,28 +1,26 @@
-<form class="resource-filters" method="get" action="{% url 'resources:home' %}" role="search" aria-label="Find resources">
-    <div class="resource-search">
-        <label for="resource-search">Search resources</label>
+<form class="report-filters resource-filters" method="get" action="{% url 'resources:home' %}" role="search" aria-label="Find resources">
+    <label for="resource-search">Search resources
         <input id="resource-search" type="search" name="q" value="{{ query }}" placeholder="Title or description">
-    </div>
-    <div>
-        <label for="resource-type">Type</label>
+    </label>
+    <label for="resource-type">Type
         <select id="resource-type" name="kind">
             <option value="">All types</option>
             {% for resource_type in resource_kinds %}
                 <option value="{{ resource_type }}" {% if resource_type|lower == kind_filter|lower %}selected{% endif %}>{{ resource_type }}</option>
             {% endfor %}
         </select>
-    </div>
+    </label>
     {% if is_portal_admin %}
-        <div>
-            <label for="resource-status">Status</label>
+        <label for="resource-status">Status
             <select id="resource-status" name="status">
                 <option value="">All statuses</option>
                 <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
                 <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
             </select>
-        </div>
+        </label>
     {% endif %}
-    <button class="button button-quiet" type="submit">Search</button>
-    {% if is_portal_admin %}<a class="button resource-add-button" href="{% url 'resources:create' %}"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 4v12M4 10h12"/></svg>Add a resource</a>{% endif %}
-    {% if query or kind_filter or status_filter %}<a class="resource-text-link" href="{% url 'resources:home' %}">Clear filters</a>{% endif %}
+    <div class="resource-filter-actions">
+        <button class="button button-quiet" type="submit">Apply filters</button>
+        {% if query or kind_filter or status_filter %}<a class="button button-quiet" href="{% url 'resources:home' %}">Clear filters</a>{% endif %}
+    </div>
 </form>

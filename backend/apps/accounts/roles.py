@@ -1,0 +1,4 @@
+ADMIN = 'Admin'
+INTERN = 'Intern'
+MENTOR = 'Mentor'
+PORTAL_ROLES = (ADMIN, INTERN, MENTOR)

@@ -1,29 +1,71 @@
 {% extends "base.html" %}
 {% block title %}Resources | SRE Intern Portal{% endblock %}
-{% block footer %}{% endblock %}
+{% block body_class %} resource-workspace{% endblock %}
 {% block content %}
-<header class="resource-heading">
-    <div>
-        <h1>Resources</h1>
-        <p class="muted">Find learning materials, documents, and useful links for your internship.</p>
+<section class="reporting-page" aria-labelledby="resource-library-title">
+    <div class="panel reporting-table-card">
+        <header class="report-section-heading resource-library-heading">
+            <div>
+                <h1 id="resource-library-title">Resource library</h1>
+                <p>{{ resources.paginator.count }} resource{{ resources.paginator.count|pluralize }}{% if query or kind_filter or status_filter %} found{% endif %}</p>
+            </div>
+            {% if is_portal_admin %}<div class="report-heading-actions">
+                <a class="button button-quiet" href="{% url 'resources:manage_types' %}">Manage types</a>
+                <a class="button resource-add-button" href="{% url 'resources:create' %}">Add a resource</a>
+            </div>{% endif %}
+        </header>
+        {% include "resources/filters.html" %}
+        <div class="reporting-table-scroll" role="region" aria-label="Resource list" tabindex="0">
+            <table class="reporting-table resource-table uniform-table-pills">
+                <thead>
+                    <tr>
+                        <th scope="col">Resource</th>
+                        <th scope="col">Type</th>
+                        {% if is_portal_admin %}<th scope="col">Status</th>{% endif %}
+                        <th scope="col">Updated</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for resource in resources %}
+                        <tr>
+                            <td>
+                                {% if resource.kind == 'link' %}
+                                    <a class="resource-title-link" href="{{ resource.link }}" target="_blank" rel="noopener noreferrer">{{ resource.title }} <span class="visually-hidden">(opens in a new tab)</span></a>
+                                {% else %}
+                                    <a class="resource-title-link" href="{% url 'resources:detail' resource.pk %}">{{ resource.title }}</a>
+                                {% endif %}
+                                {% if resource.description %}<small>{{ resource.description }}</small>{% endif %}
+                            </td>
+                            <td><span class="report-status">{{ resource.resource_type|default:resource.get_kind_display }}</span></td>
+                            {% if is_portal_admin %}<td>{% include "resources/status.html" %}</td>{% endif %}
+                            <td><time datetime="{{ resource.updated_at|date:'c' }}">{{ resource.updated_at|date:"M j, Y" }}</time></td>
+                            <td>
+                                <div class="resource-row-actions">
+                                    {% if resource.kind == 'link' %}
+                                        <a href="{{ resource.link }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ resource.title }} in a new tab">Open link ↗</a>
+                                    {% else %}
+                                        <a href="{% url 'resources:detail' resource.pk %}" aria-label="View {{ resource.title }}">View</a>
+                                    {% endif %}
+                                    {% if is_portal_admin %}<a href="{% url 'resources:edit' resource.pk %}" aria-label="Edit {{ resource.title }}">Edit</a>{% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td class="report-empty" colspan="{% if is_portal_admin %}5{% else %}4{% endif %}">
+                            {% if query or kind_filter or status_filter %}
+                                No resources match these filters.
+                            {% elif is_portal_admin %}
+                                Add a guide, document, or link to start your library.
+                            {% else %}
+                                No resources have been published yet.
+                            {% endif %}
+                        </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include "resources/pagination.html" %}
     </div>
-</header>
-
-{% include "resources/filters.html" %}
-{% if resources %}
-    <section class="resource-grid" aria-label="Available resources">
-        {% for resource in resources %}
-            <article class="panel resource-card">
-                <span class="resource-kind">{{ resource.resource_type|default:resource.get_kind_display }}</span>
-                <h2><a href="{% url 'resources:detail' resource.pk %}">{{ resource.title }}</a></h2>
-                {% if resource.description %}<p class="muted">{{ resource.description }}</p>{% endif %}
-            </article>
-        {% endfor %}
-    </section>
-{% elif query or kind_filter %}
-    <div class="panel resources-empty"><h2>No matching resources</h2><p>Try another search or clear the filters.</p></div>
-{% else %}
-    <div class="panel resources-empty"><h2>No resources available yet</h2><p>Published guides, documents, and links will appear here.</p></div>
-{% endif %}
-{% include "resources/pagination.html" %}
+</section>
 {% endblock %}

@@ -1,0 +1,93 @@
+<div id="intern-notifications" class="viz-dotted-background">
+<style>
+#intern-notifications{padding:18px;color-scheme:light dark;font:14px/1.5 system-ui;--ink:light-dark(#18243a,#ebeffc);--quiet:light-dark(#52627a,#aebbd0);--line:light-dark(#dce4ef,#34415a);--sheet:light-dark(#fff,#172134);--blue:light-dark(#244cb0,#adc2ff);--tint:light-dark(#eef3ff,#253657);color:var(--ink)}
+#intern-notifications *{box-sizing:border-box}
+#intern-notifications .surface{background:var(--sheet);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#intern-notifications header{padding:22px 22px 14px}
+#intern-notifications h2{font-size:24px;margin:0}
+#intern-notifications p{margin:0;color:var(--quiet)}
+#intern-notifications nav{display:flex;gap:4px;flex-wrap:wrap;padding:0 14px;border-bottom:1px solid var(--line)}
+#intern-notifications button{font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+#intern-notifications nav button{border-color:transparent}
+#intern-notifications nav button[aria-selected=true]{background:var(--tint);color:var(--blue)}
+#intern-notifications section{padding:16px 22px}
+#intern-notifications article{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}
+#intern-notifications article:last-child{border:0}
+#intern-notifications strong{display:block}
+#intern-notifications small{color:var(--quiet)}
+#intern-notifications [data-status]{background:var(--tint);color:var(--blue);border-radius:12px;padding:3px 9px;white-space:nowrap}
+</style>
+<div class="surface">
+<header><p>Internship administration · Sample data</p><h2>Notifications</h2></header>
+<nav role="tablist" aria-label="Notifications">
+<button type="button" id="inbox-tab" role="tab" aria-selected="true" aria-controls="inbox-preview">Inbox <span id="unread-preview">2</span></button>
+<button type="button" id="announcements-tab" role="tab" aria-selected="false" aria-controls="announcements-preview">Announcements</button>
+<button type="button" id="sent-tab" role="tab" aria-selected="false" aria-controls="sent-preview">Sent Messages</button>
+<button type="button" id="delivery-tab" role="tab" aria-selected="false" aria-controls="delivery-preview">Email Delivery</button>
+</nav>
+<section id="inbox-preview" role="tabpanel" aria-labelledby="inbox-tab">
+<article><div><strong>Weekly report submitted</strong><p>Maya Santos submitted her Week 6 report.</p><small>Today, 10:42 AM</small></div><button type="button" data-read>Mark as read</button></article>
+<article><div><strong>Attendance correction requested</strong><p>Leo Reyes requested a correction for Dec 9.</p><small>Today, 9:15 AM</small></div><button type="button" data-read>Mark as read</button></article>
+</section>
+<section id="announcements-preview" role="tabpanel" aria-labelledby="announcements-tab" hidden>
+<article><div><strong>December report deadline</strong><p>Submit your report by December 18.</p></div><span data-status aria-live="polite">Published</span><button type="button" data-publish>Unpublish</button></article>
+<article><div><strong>January orientation schedule</strong><p>Orientation begins January 5 at 9 AM.</p></div><span data-status aria-live="polite">Draft</span><button type="button" data-publish>Publish</button></article>
+</section>
+<section id="sent-preview" role="tabpanel" aria-labelledby="sent-tab" hidden>
+<article><div><strong>Timesheet reminder</strong><p>To all active interns · 24 recipients</p></div><small>Dec 9, 4:30 PM</small></article>
+<article><div><strong>Mentor check-in confirmation</strong><p>To Maya Santos</p></div><small>Dec 8, 11:05 AM</small></article>
+</section>
+<section id="delivery-preview" role="tabpanel" aria-labelledby="delivery-tab" hidden>
+<article><div><strong>Weekly report reminder</strong><p>Maya Santos · Today, 10:50 AM</p></div><span data-status>Queued</span></article>
+<article><div><strong>Timesheet reminder</strong><p>Leo Reyes · Dec 9, 4:31 PM</p></div><span data-status>Sent</span></article>
+<article><div><strong>Orientation confirmation</strong><p>Ana Cruz · Dec 9, 3:16 PM</p><small>Delivery error · Mail server temporarily unavailable</small></div><span data-status aria-live="polite">Failed</span><button type="button" data-retry>Retry</button></article>
+</section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('intern-notifications');
+  const tabs = Array.from(root.querySelectorAll('[role=tab]'));
+  function select(tab) {
+    tabs.forEach(item => {
+      const active = item === tab;
+      item.setAttribute('aria-selected', active);
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !active;
+    });
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', event => {
+      const indexByKey = {ArrowLeft: (index + 3) % 4, ArrowRight: (index + 1) % 4, Home: 0, End: 3};
+      if (!Object.hasOwn(indexByKey, event.key)) return;
+      event.preventDefault();
+      const next = tabs[indexByKey[event.key]];
+      select(next);
+      next.focus();
+    });
+  });
+  root.querySelectorAll('[data-read]').forEach(button => {
+    button.addEventListener('click', () => {
+      button.textContent = 'Read';
+      button.disabled = true;
+      const unread = root.querySelectorAll('[data-read]:enabled').length;
+      root.querySelector('#unread-preview').textContent = unread || '';
+    });
+  });
+  root.querySelectorAll('[data-publish]').forEach(button => {
+    button.addEventListener('click', () => {
+      const publish = button.textContent === 'Publish';
+      button.closest('article').querySelector('[data-status]').textContent = publish ? 'Published' : 'Draft';
+      button.textContent = publish ? 'Unpublish' : 'Publish';
+    });
+  });
+  const retry = root.querySelector('[data-retry]');
+  retry.addEventListener('click', () => {
+    const row = retry.closest('article');
+    row.querySelector('[data-status]').textContent = 'Queued';
+    row.querySelector('small').hidden = true;
+    retry.textContent = 'Retry queued';
+    retry.disabled = true;
+  });
+})();
+</script>
+</div>

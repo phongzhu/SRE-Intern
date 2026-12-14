@@ -10,6 +10,8 @@ class AuditEvent(models.Model):
         OBSERVATIONS = 'observations', 'Observations'
         REPORTS = 'reports', 'Reports'
         SANDBOX = 'sandbox', 'Sandbox'
+        TASKS = 'tasks', 'Tasks'
+        SCHEDULING = 'scheduling', 'Intern Schedule'
         NOTIFICATIONS = 'notifications', 'Notifications'
         AUDIT = 'audit', 'Audit Trail'
 
@@ -36,6 +38,7 @@ class AuditEvent(models.Model):
     class Role(models.TextChoices):
         ADMIN = 'admin', 'Admin'
         INTERN = 'intern', 'Intern'
+        MENTOR = 'mentor', 'Mentor'
         OTHER = 'other', 'Other'
         UNKNOWN = 'unknown', 'Unknown'
 

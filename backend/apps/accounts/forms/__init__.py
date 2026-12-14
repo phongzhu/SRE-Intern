@@ -3,8 +3,10 @@ from pathlib import Path
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group
+from django.db.models import Q
 
 from apps.accounts.models import User
+from apps.accounts.roles import ADMIN, INTERN, MENTOR, PORTAL_ROLES
 
 
 class ProfileSettingsForm(forms.ModelForm):
@@ -81,68 +83,90 @@ class ProfileSettingsForm(forms.ModelForm):
         return image
 
 
-class ManagedUserForm(forms.ModelForm):
-    groups = forms.ModelMultipleChoiceField(
-        queryset=Group.objects.order_by('name'),
-        required=False,
-        label='Portal roles',
-        help_text='Choose Admin or Intern. Roles control access to portal administration features.',
-        widget=forms.CheckboxSelectMultiple,
+class ManagedAccountFields:
+    def __init__(self, *args, can_manage_roles=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        existing = self.instance.pk is not None
+        protected = existing and (
+            self.instance.is_superuser or self.instance.groups.filter(name=ADMIN).exists()
+        )
+        available_roles = PORTAL_ROLES if can_manage_roles else (INTERN, MENTOR)
+        self.assignable_groups = Group.objects.filter(name__in=available_roles).order_by('name')
+        if protected and not can_manage_roles:
+            self.fields.pop('groups')
+        else:
+            self.fields['groups'].queryset = self.assignable_groups
+            if existing:
+                current_roles = {group.name: group.pk for group in self.instance.groups.filter(pk__in=self.assignable_groups)}
+                self.initial.setdefault('groups', next((current_roles[role] for role in PORTAL_ROLES if role in current_roles), None))
+        self.intern_role_id = self.assignable_groups.filter(name=INTERN).values_list('pk', flat=True).first()
+
+        current_mentor = self.instance.mentor_id
+        self.fields['mentor'].queryset = User.objects.filter(
+            Q(is_active=True, groups__name=MENTOR) | Q(pk=current_mentor),
+        ).exclude(pk=self.instance.pk).distinct().order_by('first_name', 'last_name', 'username')
+        self.fields['mentor'].label_from_instance = lambda user: (
+            user.get_full_name() or user.username
+        ) + ('' if user.is_active else ' (inactive)')
+        self.fields['mentor'].help_text = 'Optional. Select a mentor for an intern account.'
+
+    def clean(self):
+        data = super().clean()
+        role = data.get('groups')
+        if not role or role.name != INTERN:
+            data['mentor'] = None
+        if role and role.name != MENTOR and self.instance.pk and self.instance.mentees.exists():
+            self.add_error(None, 'Reassign or clear this mentor’s intern assignments before changing their role.')
+        return data
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if 'groups' not in self.cleaned_data:
+            return user
+
+        def save_groups():
+            selected = self.cleaned_data['groups']
+            other_groups = user.groups.exclude(pk__in=self.assignable_groups)
+            user.groups.set([*other_groups, selected])
+
+        if commit:
+            save_groups()
+        else:
+            save_related = self.save_m2m
+
+            def save_m2m():
+                save_related()
+                save_groups()
+
+            self.save_m2m = save_m2m
+        return user
+
+
+def portal_roles_field():
+    return forms.ModelChoiceField(
+        queryset=Group.objects.none(),
+        label='Portal role',
+        empty_label='Select a role',
     )
+
+
+class ManagedUserForm(ManagedAccountFields, forms.ModelForm):
+    groups = portal_roles_field()
 
     class Meta:
         model = User
-        fields = ('username', 'email', 'first_name', 'middle_name', 'last_name', 'suffix', 'is_active')
-        labels = {
-            'username': 'Username',
-            'email': 'Email address',
-            'first_name': 'First name',
-            'middle_name': 'Middle name',
-            'last_name': 'Last name',
-            'suffix': 'Suffix',
-            'is_active': 'Account is active',
-        }
-
-    def __init__(self, *args, can_manage_roles=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        if can_manage_roles:
-            self.fields['groups'].queryset = Group.objects.filter(name__in=('Admin', 'Intern')).order_by('name')
-        else:
-            self.fields.pop('groups')
-
-    def save(self, commit=True):
-        user = super().save(commit=commit)
-        if commit:
-            user.groups.set(self.cleaned_data.get('groups', user.groups.all()))
-        else:
-            self.save_m2m = lambda: user.groups.set(self.cleaned_data.get('groups', user.groups.all()))
-        return user
+        fields = ('username', 'email', 'first_name', 'middle_name', 'last_name', 'suffix', 'mentor', 'is_active')
+        labels = {'email': 'Email address', 'is_active': 'Account is active'}
 
 
-class ManagedUserCreateForm(UserCreationForm):
-    groups = forms.ModelMultipleChoiceField(
-        queryset=Group.objects.order_by('name'),
-        required=False,
-        label='Portal roles',
-        help_text='Choose Admin or Intern. Roles control access to portal administration features.',
-        widget=forms.CheckboxSelectMultiple,
-    )
+class ManagedUserCreateForm(ManagedAccountFields, UserCreationForm):
+    groups = portal_roles_field()
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ('username', 'email', 'first_name', 'middle_name', 'last_name', 'suffix')
+        fields = ('username', 'email', 'first_name', 'middle_name', 'last_name', 'suffix', 'mentor')
+        widgets = {'username': forms.TextInput(attrs={'autocomplete': 'off'})}
 
-    def __init__(self, *args, can_manage_roles=False, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if can_manage_roles:
-            self.fields['groups'].queryset = Group.objects.filter(name__in=('Admin', 'Intern')).order_by('name')
-        else:
-            self.fields.pop('groups')
-
-    def save(self, commit=True):
-        user = super().save(commit=commit)
-        if commit:
-            user.groups.set(self.cleaned_data.get('groups', Group.objects.filter(name='Intern')))
-        else:
-            self.save_m2m = lambda: user.groups.set(self.cleaned_data.get('groups', Group.objects.filter(name='Intern')))
-        return user
+        self.fields['username'].widget.attrs.pop('autofocus', None)

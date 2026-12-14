@@ -2,6 +2,7 @@
 {% block title %}My Observations &amp; Reports | SRE Intern Portal{% endblock %}
 {% block content %}
 <main class="reporting-page">
+    {% include "reporting/partials/navigation.html" with active_tab="overview" %}
     <header class="reporting-heading"><div><p class="eyebrow">MY REPORTING</p><h1>Observations &amp; Reports</h1><p>Record technical monitoring and keep your weekly report up to date.</p></div>{% if can_submit %}<div class="report-heading-actions"><a class="button button-quiet" href="{% url 'reporting:observation_create' %}">Record observation</a><a class="button" href="{% url 'reporting:weekly_create' %}">Submit weekly report</a></div>{% endif %}</header>
     <section class="reporting-metrics intern-report-metrics"><article class="report-metric"><span>My observations</span><strong>{{ observations|length }}</strong><small>Recent records</small></article><article class="report-metric"><span>My weekly reports</span><strong>{{ reports|length }}</strong><small>Recent submissions</small></article></section>
     {% if not can_submit %}<div class="notice">Your account is not assigned the Intern role. Contact an administrator if you need to submit reports.</div>{% endif %}

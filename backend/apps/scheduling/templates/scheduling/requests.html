@@ -1,0 +1,39 @@
+<section class="panel reporting-table-card">
+    <header class="report-section-heading"><h2>{{ heading }}</h2></header>
+    {% if role != 'intern' and heading == 'Pending requests' %}
+        <form method="get" class="report-filters">
+            <input type="hidden" name="tab" value="requests">
+            <label>Intern<select name="intern"><option value="">All interns</option>{% for intern in interns %}<option value="{{ intern.pk }}" {% if request.GET.intern == intern.pk|stringformat:"s" %}selected{% endif %}>{{ intern.get_full_name|default:intern.username }}</option>{% endfor %}</select></label>
+            <label>Requested date<input type="date" name="date" value="{{ request.GET.date }}"></label>
+            <button class="button button-quiet">Apply filters</button>
+        </form>
+    {% endif %}
+    <div class="reporting-table-scroll" role="region" aria-label="{{ heading }}" tabindex="0">
+        <table class="reporting-table">
+            <thead><tr><th scope="col">Intern / date</th><th scope="col">Request</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead>
+            <tbody>{% for item in entries %}
+                <tr><td><strong>{{ item.intern.get_full_name|default:item.intern.username }}</strong><small>{{ item.date|date:"M j, Y" }}</small></td>
+                    <td><strong>{{ item.get_kind_display }}</strong><small>{{ item.reason|linebreaksbr }}</small><small>Filed {{ item.submitted_at|date:"M j, Y · g:i A" }}</small></td>
+                    <td><span class="report-status">{{ item.get_status_display }}</span></td>
+                    <td>
+                        {% if item.status == 'pending' %}
+                            <form method="post" action="?tab=requests" class="report-filters">
+                                {% csrf_token %}<input type="hidden" name="pk" value="{{ item.pk }}">
+                                {% if role == 'intern' %}
+                                    <button class="button button-quiet" name="action" value="cancel">Cancel request</button>
+                                {% else %}
+                                    <label>Decision<select name="status" required><option value="">Select a decision</option>{% for value, label in decision_form.fields.status.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+                                    <label>Remarks<input name="remarks" maxlength="1000"></label>
+                                    <button class="button button-quiet" name="action" value="decide">Save decision</button>
+                                {% endif %}
+                            </form>
+                        {% elif item.reviewed_at %}
+                            {{ item.reviewed_by.get_full_name|default:item.reviewed_by.username }}<small>{{ item.reviewed_at|date:"M j, Y · g:i A" }}</small>
+                            {% if item.remarks %}<small>{{ item.remarks|linebreaksbr }}</small>{% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}<tr><td colspan="4" class="report-empty">No requests in this view.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+</section>

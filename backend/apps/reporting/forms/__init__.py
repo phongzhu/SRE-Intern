@@ -1,4 +1,6 @@
 from django import forms
+
+from ..services.daily import weekly_accomplishments
 from django.contrib.auth import get_user_model
 
 from apps.sandbox.models import Environment
@@ -47,11 +49,19 @@ class WeeklyReportForm(forms.ModelForm):
             'next_steps': forms.Textarea(attrs={'rows': 3}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['tasks_accomplished'].required = False
+        self.fields['tasks_accomplished'].help_text = 'Add any accomplishments not captured in submitted daily reports.'
+
     def clean(self):
         cleaned = super().clean()
         start, end = cleaned.get('week_start'), cleaned.get('week_end')
         if start and start.weekday() != 0:
             self.add_error('week_start', 'Choose the Monday that starts the reporting week.')
+        if start and end and not cleaned.get('tasks_accomplished') and self.instance.intern_id:
+            if not weekly_accomplishments(self.instance.intern, start, end):
+                self.add_error('tasks_accomplished', 'Describe your accomplishments or submit an end-of-day report with completed tasks.')
         if start and end:
             if end < start:
                 self.add_error('week_end', 'The period end must be on or after its start.')

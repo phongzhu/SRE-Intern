@@ -2,8 +2,9 @@ from datetime import date
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
+from apps.accounts.roles import MENTOR
 from apps.common.permissions import is_portal_admin
 from ..forms import ExportForm
 from ..permissions import is_intern
@@ -28,6 +29,8 @@ def _parse_date(value):
 def home(request):
     administrator = is_portal_admin(request.user)
     if not administrator:
+        if not is_intern(request.user) and request.user.groups.filter(name=MENTOR).exists():
+            return redirect('reporting:daily')
         observations = observation_queryset(administrator=False, user=request.user)[:5]
         reports = weekly_report_queryset(administrator=False, user=request.user)[:8]
         return render(request, 'reporting/intern/home.html', {

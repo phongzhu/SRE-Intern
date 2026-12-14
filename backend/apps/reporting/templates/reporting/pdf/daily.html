@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ report.get_kind_display }} report</title>
+<style>
+@page { margin: 18mm; @bottom-right { content: "Page " counter(page); } }
+body { font: 10pt sans-serif; color: #24324f; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 6pt; border-bottom: 1px solid #d7dfed; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #f2f5fa; }
+small { display: block; }
+</style>
+</head>
+<body>
+<h1>{{ report.get_kind_display }} report</h1>
+<p>{{ report.intern.get_full_name|default:report.intern.username }} · {{ report.date|date:"M j, Y" }} · {{ report.availability }}</p>
+{% include "reporting/partials/daily_tasks.html" with rows=report.task_snapshot %}
+{% if report.notes %}<h2>{% if report.kind == 'sod' %}Other planned activities{% else %}Remarks and additional activities{% endif %}</h2>{{ report.notes|linebreaks }}{% endif %}
+{% if report.issues %}<h2>Issues</h2>{{ report.issues|linebreaks }}{% endif %}
+</body>
+</html>

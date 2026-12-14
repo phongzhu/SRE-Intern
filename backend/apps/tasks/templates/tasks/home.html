@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Task Management | SRE Intern Portal{% endblock %}
+{% block body_class %} task-workspace{% endblock %}
+{% block page_loader %}{% endblock %}
+{% block content %}
+<section class="reporting-page" aria-label="Task Management">
+    <div class="reporting-metrics task-metrics" aria-label="Task totals">
+        {% for label, count in totals %}<div class="report-metric"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% endfor %}
+    </div>
+    <section class="panel reporting-table-card">
+        <form class="report-filters" method="get" role="search" aria-label="Find tasks">
+            <label>Search tasks<input type="search" name="q" value="{{ query }}" placeholder="Title or description"></label>
+            {% if interns is not None %}<label>Intern<select name="intern"><option value="">All interns</option>{% for intern in interns %}<option value="{{ intern.pk }}" {% if request.GET.intern == intern.pk|stringformat:"s" %}selected{% endif %}>{{ intern.get_full_name|default:intern.username }}</option>{% endfor %}</select></label>{% endif %}
+            <label>Type<select name="kind"><option value="">All types</option>{% for value, label in kinds %}<option value="{{ value }}" {% if request.GET.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <label>Priority<select name="priority"><option value="">All priorities</option>{% for value, label in priorities %}<option value="{{ value }}" {% if request.GET.priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <label>Work date<input type="date" name="work_date" value="{{ request.GET.work_date }}"></label>
+            <label>Status<select name="status"><option value="">All statuses</option>{% for value, label in statuses %}<option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <div class="task-filter-actions">
+                <button class="button button-quiet">Apply filters</button>
+                <a class="button button-quiet" href="{% url 'tasks:home' %}">Clear</a>
+                {% if role == 'intern' %}
+                    <a class="button" href="{% url 'tasks:log' %}">Log ad hoc task</a>
+                {% else %}
+                    <a class="button" href="{% url 'tasks:assign' %}">Add task</a>
+                {% endif %}
+            </div>
+        </form>
+        <div class="reporting-table-scroll task-table-scroll" role="region" aria-label="Task list" tabindex="0">
+            <table class="reporting-table uniform-table-pills">
+                <thead><tr><th scope="col">Task</th><th scope="col">Intern</th><th scope="col">Work date / due</th><th scope="col">Type</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Assigned by</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                    {% for task in page %}
+                        <tr>
+                            <td><strong>{{ task.title }}</strong><small>{{ task.source_label }}</small></td>
+                            <td>{{ task.intern.get_full_name|default:task.intern.username }}</td>
+                            <td>{{ task.work_date|date:"M j, Y" }}{% if task.due_date %}<small>Due {{ task.due_date|date:"M j, Y" }}</small>{% endif %}</td>
+                            <td>{{ task.get_kind_display }}</td><td>{{ task.get_priority_display }}</td>
+                            <td><span class="report-status">{{ task.get_status_display }}</span></td>
+                            <td>{{ task.created_by.get_full_name|default:task.created_by.username|default:"—" }}</td>
+                            <td><a href="{% url 'tasks:detail' task.pk %}">View details</a>{% if role != 'intern' %} · <a href="{% url 'tasks:edit' task.pk %}">Edit</a>{% else %} · <a href="{% url 'tasks:detail' task.pk %}#task-update">Update status</a>{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="8" class="report-empty">{% if query or request.GET.status or request.GET.intern or request.GET.kind or request.GET.priority or request.GET.work_date %}No tasks match these filters.{% elif role == 'intern' %}No tasks have been assigned to you yet.{% else %}No tasks have been assigned yet.{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page.has_other_pages %}
+            <nav class="report-pagination" aria-label="Task pages">
+                {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+                <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

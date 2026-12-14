@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Audit Trail | SRE Intern Portal{% endblock %}
-{% block body_class %} audit-workspace{% endblock %}
 {% block scripts %}<script src="{% static 'js/audit-details.js' %}?v=2" defer></script>{% endblock %}
 {% block content %}
 <section class="reporting-page" aria-label="Audit Trail">
@@ -21,8 +20,8 @@
             </div>
             {% if query %}<a class="button button-quiet" href="{% url 'audit:home' %}">Clear</a>{% endif %}
         </form>
-        <div class="reporting-table-scroll">
-            <table class="reporting-table">
+        <div class="reporting-table-scroll audit-log-scroll" role="region" aria-label="Activity log table" tabindex="0">
+            <table class="reporting-table uniform-table-pills">
                 <thead><tr><th scope="col">Actor / timestamp</th><th scope="col">Activity</th><th scope="col">Module</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead>
                 <tbody>
                     {% for event in page %}
@@ -30,7 +29,7 @@
                             <td><strong>{{ event.actor_identifier }}</strong><small>{{ event.created_at|date:"M j, Y · g:i A" }}</small></td>
                             <td>{{ event.description }}{% if event.target_id %}<small>{{ event.target_type|capfirst }} #{{ event.target_id }}</small>{% endif %}</td>
                             <td>{{ event.get_module_display }}</td>
-                            <td><span class="report-status {% if event.outcome == 'failure' %}status-revision{% else %}status-approved{% endif %}">{{ event.get_outcome_display }}</span></td>
+                            <td><span class="report-status">{{ event.get_outcome_display }}</span></td>
                             <td><a class="audit-detail-link" href="{% url 'audit:detail' event.pk %}" data-audit-detail="{{ event.pk }}" aria-label="View activity {{ event.pk }}">
                                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
                                 View

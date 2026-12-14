@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Daily Reports | SRE Intern Portal{% endblock %}
+{% block content %}
+<section class="reporting-page">
+    {% include "reporting/partials/navigation.html" with active_tab="daily" %}
+    <header class="reporting-heading"><h1>Daily reports</h1></header>
+    {% if role == 'intern' %}
+        <nav class="reporting-tabs reporting-tabbar" aria-label="Daily report type">
+            <a href="?kind=sod" {% if kind == 'sod' %}aria-current="page"{% endif %}>Start of day</a>
+            <a href="?kind=eod" {% if kind == 'eod' %}aria-current="page"{% endif %}>End of day</a>
+        </nav>
+        {% if form %}
+            <section class="panel reporting-table-card">
+                <header class="report-section-heading"><div><h2>Review report for {{ day|date:"M j, Y" }}</h2><p>{{ user.get_full_name|default:user.username }} · {{ availability }}</p></div></header>
+                {% include "reporting/partials/daily_tasks.html" %}
+                <form method="post" class="report-export-form">
+                    {% csrf_token %}
+                    {% include "reporting/partials/form_fields.html" %}
+                    <div class="report-form-actions"><button class="button">Submit report</button></div>
+                </form>
+            </section>
+        {% elif day_off %}
+            <div class="panel reporting-table-card"><strong>No daily report is expected today.</strong><p>{{ availability }}</p></div>
+        {% elif existing %}
+            <div class="panel reporting-table-card"><strong>Today’s report is submitted.</strong><a class="report-back" href="{% url 'reporting:daily_detail' existing.pk %}">View submitted report</a></div>
+        {% endif %}
+    {% endif %}
+    <section class="panel reporting-table-card">
+        <header class="report-section-heading"><h2>Report history</h2></header>
+        <div class="reporting-table-scroll"><table class="reporting-table">
+            <thead><tr><th scope="col">Intern</th><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Actions</th></tr></thead>
+            <tbody>{% for report in reports %}<tr>
+                <td>{{ report.intern.get_full_name|default:report.intern.username }}</td><td>{{ report.date|date:"M j, Y" }}</td>
+                <td>{{ report.get_kind_display }}</td><td><a href="{% url 'reporting:daily_detail' report.pk %}">View</a> · <a href="{% url 'reporting:daily_pdf' report.pk %}">PDF</a></td>
+            </tr>{% empty %}<tr><td colspan="4" class="report-empty">No daily reports submitted yet.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
+</section>
+{% endblock %}

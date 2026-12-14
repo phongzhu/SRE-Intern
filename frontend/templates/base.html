@@ -5,11 +5,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}SRE Intern Portal{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261210-audit-export">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261214-calendar-first">
     <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
     <script src="{% static 'js/pose-set-controller.js' %}?v=20261209-vector-articulation-10" defer></script>
     <script src="{% static 'js/portal-dialogs.js' %}?v=20261209-pose-dialogs" defer></script>
     <script src="{% static 'js/portal-companion.js' %}?v=20261209-smooth-pose-motion-6" defer></script>
+    <script src="{% static 'js/field-icons.js' %}" defer></script>
     {% block scripts %}{% endblock %}
 </head>
 <body class="{% if user.is_authenticated %}has-sidebar{% endif %}{% block body_class %}{% endblock %}" data-color-scheme="brand" data-theme="{% if user.is_authenticated %}{{ user.theme_mode|default:'light' }}{% elif workspace_branding %}{{ workspace_branding.theme_mode|default:'light' }}{% else %}light{% endif %}" data-primary-color="{% if user.is_authenticated %}{{ user.primary_color|default:'#293766' }}{% elif workspace_branding %}{{ workspace_branding.primary_color|default:'#293766' }}{% else %}#293766{% endif %}" data-secondary-color="{% if user.is_authenticated %}{{ user.secondary_color|default:'#0b56c3' }}{% elif workspace_branding %}{{ workspace_branding.secondary_color|default:'#0b56c3' }}{% else %}#0b56c3{% endif %}" data-background-color="{% if user.is_authenticated %}{{ user.background_color|default:'#ffffff' }}{% elif workspace_branding %}{{ workspace_branding.background_color|default:'#ffffff' }}{% else %}#ffffff{% endif %}" data-font-size="{% if user.is_authenticated %}{{ user.font_size|default:'medium' }}{% elif workspace_branding %}{{ workspace_branding.font_size|default:'medium' }}{% else %}medium{% endif %}" data-heading-font="{% if user.is_authenticated %}{{ user.heading_font|default:'system' }}{% elif workspace_branding %}{{ workspace_branding.heading_font|default:'system' }}{% else %}system{% endif %}" data-body-font="{% if user.is_authenticated %}{{ user.body_font|default:'system' }}{% elif workspace_branding %}{{ workspace_branding.body_font|default:'system' }}{% else %}system{% endif %}" hx-headers='{"X-CSRFToken":"{{ csrf_token }}"}'>
@@ -44,7 +45,7 @@
         </svg>
         <p role="status">Loading portal…</p>
     </dialog>
-    <script src="{% static 'js/portal-loader.js' %}"></script>
+    <script src="{% static 'js/portal-loader.js' %}?v=20261214-sidebar"></script>
     {% endblock %}
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
@@ -77,15 +78,24 @@
             <a class="sidebar-link {% if request.resolver_match.namespace == 'resources' %}is-active{% endif %}" href="{% url 'resources:home' %}" aria-label="{{ resources_label }}" title="{{ resources_label }}" {% if request.resolver_match.namespace == 'resources' %}aria-current="page"{% endif %}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></svg><span class="sidebar-label">{{ resources_label }}</span><span class="sidebar-tooltip" aria-hidden="true">{{ resources_label }}</span>
             </a>
+            {% if can_access_tasks %}
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'tasks' %}is-active{% endif %}" href="{% url 'tasks:home' %}" aria-label="Task Management" title="Task Management" {% if request.resolver_match.namespace == 'tasks' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="m8 11 3 3 5-5"/></svg><span class="sidebar-label">Task Management</span><span class="sidebar-tooltip" aria-hidden="true">Task Management</span>
+            </a>
+            {% endif %}
+            {% if can_access_tasks %}
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'scheduling' %}is-active{% endif %}" href="{% url 'scheduling:home' %}" aria-label="Intern Schedule" title="Intern Schedule" {% if request.resolver_match.namespace == 'scheduling' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h2m4 0h2"/></svg><span class="sidebar-label">Intern Schedule</span><span class="sidebar-tooltip" aria-hidden="true">Intern Schedule</span>
+            </a>
+            {% endif %}
             <a class="sidebar-link {% if request.resolver_match.namespace == 'reporting' %}is-active{% endif %}" href="{% url 'reporting:home' %}" aria-label="Observations and reports" title="Observations and reports" {% if request.resolver_match.namespace == 'reporting' %}aria-current="page"{% endif %}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9l5 5v11H5z"/><path d="M14 4v5h5M8 16l2.5-2.5 2 1.5 3.5-4"/></svg><span class="sidebar-label">Reports</span><span class="sidebar-tooltip" aria-hidden="true">Observations and reports</span>
             </a>
+            {% if not mentor_only %}
             <a class="sidebar-link {% if request.resolver_match.namespace == 'sandbox' %}is-active{% endif %}" href="{% url 'sandbox:home' %}" aria-label="Sandbox" title="Sandbox" {% if request.resolver_match.namespace == 'sandbox' %}aria-current="page"{% endif %}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h6l2 2h8v8H4z"/><path d="M4 8.5v-2h6l2 2M8 15h2l1.2 1.5h2.4L15 15h2"/></svg><span class="sidebar-label">Sandbox</span><span class="sidebar-tooltip" aria-hidden="true">Sandbox</span>
             </a>
-            <a class="sidebar-link {% if request.resolver_match.namespace == 'notifications' %}is-active{% endif %}" href="{% url 'notifications:home' %}" aria-label="Notifications" title="Notifications" {% if request.resolver_match.namespace == 'notifications' %}aria-current="page"{% endif %}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v12H5z"/><path d="m5.5 7 6.5 5 6.5-5M9 15h6"/></svg><span class="sidebar-label">Notifications</span><span class="sidebar-tooltip" aria-hidden="true">Notifications</span>
-            </a>
+            {% endif %}
             {% if is_portal_admin %}
             <span class="sidebar-divider" role="separator"></span>
             <a class="sidebar-link {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'home' %}is-active{% endif %}" href="{% url 'accounts:home' %}" aria-label="User management" title="User management" {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>
@@ -114,16 +124,23 @@
 
     <main id="main" class="{% block main_class %}{% if user.is_authenticated %}page-shell{% else %}container{% endif %}{% endblock %}">
         {% if user.is_authenticated %}
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            <a href="{% url 'dashboard' %}">Workspace</a>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
-            <span aria-current="page">{% if request.resolver_match.url_name == 'dashboard' %}Home{% elif request.resolver_match.namespace == 'resources' %}{{ resources_label }}{% elif request.resolver_match.namespace == 'reporting' %}Observations &amp; reports{% elif request.resolver_match.namespace == 'sandbox' %}Sandbox{% elif request.resolver_match.namespace == 'notifications' %}Notifications{% elif request.resolver_match.namespace == 'audit' %}Audit trail{% elif request.resolver_match.url_name == 'ui_settings' %}Profile &amp; UI settings{% elif request.resolver_match.url_name == 'password_change' or request.resolver_match.url_name == 'password_change_done' %}Account security{% elif request.resolver_match.namespace == 'accounts' %}User management{% else %}Workspace{% endif %}</span>
+        {% load portal_navigation %}
+        {% portal_breadcrumbs as trail %}
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumbs">
+                {% for label, url in trail %}
+                    <li>
+                        {% if not forloop.first %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>{% endif %}
+                        {% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
         </nav>
         {% endif %}
         {% for message in messages %}<div class="portal-message-source" data-portal-message data-message-level="{{ message.tags|default:'info' }}" data-message-text="{{ message|escape }}" hidden></div>{% endfor %}
         {% block content %}{% endblock %}
     </main>
-    {% block footer %}<footer class="site-footer">Local development starter &middot; SRE Intern Portal</footer>{% endblock %}
+    {% block footer %}<footer class="site-footer">SRE Intern Portal</footer>{% endblock %}
     {% if user.is_authenticated %}{% include "components/mascot_companion.html" %}{% endif %}
     {% include "components/portal_dialog.html" %}
     {% if user.is_authenticated %}

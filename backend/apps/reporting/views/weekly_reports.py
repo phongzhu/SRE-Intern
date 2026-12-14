@@ -12,6 +12,7 @@ from ..forms import ReviewForm, WeeklyReportForm
 from ..models import ReviewStatus, WeeklyReport
 from ..permissions import require_intern
 from ..selectors import weekly_report_queryset
+from ..services.daily import weekly_accomplishments
 from ..services import notify_weekly_submission, review_weekly_report, revise_weekly_report
 
 
@@ -37,7 +38,10 @@ def weekly_report_create(request):
             notify_weekly_submission(report)
         messages.success(request, 'Your weekly report was submitted for review.')
         return redirect('reporting:weekly_detail', pk=report.pk)
-    return render(request, 'reporting/weekly_form.html', {'form': form, 'page_title': 'Submit weekly report'})
+    return render(request, 'reporting/weekly_form.html', {
+        'form': form, 'page_title': 'Submit weekly report',
+        'daily_accomplishments': weekly_accomplishments(request.user, week_start, week_start + timedelta(days=4)),
+    })
 
 
 @login_required
@@ -70,6 +74,7 @@ def weekly_report_detail(request, pk):
     ).order_by('-observed_at')
     return render(request, 'reporting/weekly_detail.html', {
         'report': report,
+        'daily_accomplishments': weekly_accomplishments(report.intern, report.week_start, report.week_end),
         'is_admin_view': administrator,
         'review_form': review_form,
         'revision_form': revision_form,

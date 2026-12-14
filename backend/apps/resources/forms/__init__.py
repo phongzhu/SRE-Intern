@@ -23,6 +23,7 @@ class ResourceForm(forms.ModelForm):
             'is_published': 'Publish to the intern library',
         }
         widgets = {
+            'is_published': forms.CheckboxInput(attrs={'role': 'switch'}),
             'resource_type': forms.Select(attrs={'required': True, 'data-resource-type': ''}),
             'guide': forms.Textarea(attrs={'rows': 9}),
             'document': forms.FileInput(attrs={'accept': ','.join(f'.{ext}' for ext in DOCUMENT_EXTENSIONS)}),
@@ -32,7 +33,7 @@ class ResourceForm(forms.ModelForm):
             'resource_type': 'Select a resource type. Use Add type to create another option.',
             'guide': 'Plain text. Line breaks are preserved.',
             'document': 'PDF, Office documents, text files, and images up to 9 MiB.',
-            'is_published': 'Leave this unchecked to save a draft or unpublish a resource.',
+            'is_published': 'Turn off to save as a draft or unpublish.',
         }
 
     def clean_resource_type(self):

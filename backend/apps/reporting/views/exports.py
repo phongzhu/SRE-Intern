@@ -13,6 +13,7 @@ from ..forms import ExportForm
 from ..models import WeeklyReport
 from ..permissions import require_report_access
 from ..selectors import export_dataset, observation_utilization_chart
+from ..services.daily import weekly_accomplishments
 from ..services.exports import render_pdf
 from ..services.documents import render_docx
 
@@ -80,6 +81,7 @@ def weekly_report_pdf(request, pk):
     require_report_access(request.user, report.intern_id)
     html = render_to_string('reporting/pdf/weekly_report.html', {
         'report': report,
+        'daily_accomplishments': weekly_accomplishments(report.intern, report.week_start, report.week_end),
         'observations': report.intern.observations.filter(observed_at__date__gte=report.week_start, observed_at__date__lte=report.week_end),
     })
     pdf = render_pdf(html=html, base_url=request.build_absolute_uri('/'))

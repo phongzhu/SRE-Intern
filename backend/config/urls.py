@@ -11,6 +11,8 @@ urlpatterns = [
     path('accounts/', include('apps.accounts.urls')),
     path('resources/', include('apps.resources.urls')),
     path('reporting/', include('apps.reporting.urls')),
+    path('schedule/', include('apps.scheduling.urls')),
+    path('tasks/', include('apps.tasks.urls')),
     path('sandbox/', include('apps.sandbox.urls')),
     path('audit/', include('apps.audit.urls')),
     path('notifications/', include('apps.notifications.urls')),

@@ -24,17 +24,37 @@
         loader.close();
     }
 
-    showLoader(justSignedIn ? 'Opening your workspace…' : 'Loading portal…');
-    const shownAt = performance.now();
-    let timeout = setTimeout(hideLoader, 8000);
+    let timeout;
 
-    function finishPageLoad() {
+    function startNavigation(message, duration) {
+        window.removeEventListener('load', finishPageLoad);
         clearTimeout(timeout);
-        const remaining = justSignedIn ? Math.max(0, 600 - (performance.now() - shownAt)) : 0;
-        timeout = setTimeout(hideLoader, remaining);
+        showLoader(message);
+        timeout = setTimeout(hideLoader, duration);
     }
 
-    window.addEventListener('load', finishPageLoad, { once: true });
+    const shownAt = performance.now();
+    function finishPageLoad() {
+        clearTimeout(timeout);
+        timeout = setTimeout(hideLoader, Math.max(0, 600 - (performance.now() - shownAt)));
+    }
+
+    if (justSignedIn) {
+        showLoader('Opening your workspace…');
+        timeout = setTimeout(hideLoader, 8000);
+        window.addEventListener('load', finishPageLoad, { once: true });
+    }
+
+    window.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+            event.shiftKey || event.altKey) return;
+
+        const link = event.target.closest('#portal-sidebar a.sidebar-link');
+        if (!link || link.matches('.is-active, [download], [target]:not([target="_self"])')) return;
+
+        startNavigation('Loading portal…', 8000);
+    });
+
     loader.addEventListener('cancel', (event) => event.preventDefault());
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) hideLoader();
@@ -49,9 +69,6 @@
             // Sign-in can still continue without a cross-page loading message.
         }
 
-        window.removeEventListener('load', finishPageLoad);
-        clearTimeout(timeout);
-        showLoader('Signing in…');
-        timeout = setTimeout(hideLoader, 15_000);
+        startNavigation('Signing in…', 15_000);
     });
 })();

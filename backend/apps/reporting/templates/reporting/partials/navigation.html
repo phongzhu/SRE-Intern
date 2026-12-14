@@ -1,0 +1,16 @@
+<div class="reporting-tabbar">
+    <nav class="reporting-tabs" aria-label="Reporting sections">
+        {% if not mentor_only %}
+            <a href="{% url 'reporting:home' %}" {% if active_tab == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+        {% endif %}
+        {% if can_access_tasks %}
+            <a href="{% url 'reporting:daily' %}" {% if active_tab == 'daily' %}aria-current="page"{% endif %}>Daily reports</a>
+        {% endif %}
+        {% if is_portal_admin %}
+            <a href="{% url 'reporting:home' %}?tab=observations" {% if active_tab == 'observations' %}aria-current="page"{% endif %}>Monitoring observations</a>
+            <a href="{% url 'reporting:home' %}?tab=weekly" {% if active_tab == 'weekly' %}aria-current="page"{% endif %}>Weekly reports</a>
+            <a href="{% url 'reporting:home' %}?tab=exports" {% if active_tab == 'exports' %}aria-current="page"{% endif %}>Report exports</a>
+        {% endif %}
+    </nav>
+    {% if show_export_action %}<a class="button report-primary-action" href="{% url 'reporting:home' %}?tab=exports">Generate report</a>{% endif %}
+</div>
