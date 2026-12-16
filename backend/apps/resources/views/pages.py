@@ -3,7 +3,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core import signing
-from django.core.exceptions import SuspiciousFileOperation
+from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import FileResponse, Http404, JsonResponse
@@ -19,7 +19,7 @@ from apps.notifications.services.notifications import active_interns, notify
 
 from ..forms import ResourceForm
 from ..models import Resource, ResourceType
-from ..selectors import filter_resources, visible_resources
+from ..selectors import can_add_resources, filter_resources, visible_resources
 from ..services import lock_resource_types, remove_resources, save_resource
 from ..services.previews import OFFICE_TYPES, extract_office_preview, extract_word_preview
 
@@ -41,9 +41,10 @@ def home(request):
     administrator = is_portal_admin(request.user)
     query = request.GET.get('q', '').strip()
     kind = request.GET.get('kind', '')
-    status = request.GET.get('status', '') if administrator else ''
+    can_add = can_add_resources(request.user)
+    status = request.GET.get('status', '') if can_add else ''
     resources = filter_resources(
-        visible_resources(administrator=administrator),
+        visible_resources(request.user),
         query=query,
         kind=kind,
         status=status,
@@ -53,6 +54,7 @@ def home(request):
     resource_types = ResourceType.objects.values_list('name', flat=True)
     return render(request, template, {
         'resources': page,
+        'can_add_resources': can_add,
         'query': query,
         'kind_filter': kind,
         'status_filter': status,
@@ -62,8 +64,11 @@ def home(request):
 
 @login_required
 def detail(request, pk):
-    resource = get_object_or_404(visible_resources(administrator=is_portal_admin(request.user)), pk=pk)
-    return render(request, 'resources/detail.html', {'resource': resource, **file_preview_context(resource)})
+    resource = get_object_or_404(visible_resources(request.user), pk=pk)
+    return render(request, 'resources/detail.html', {
+        'resource': resource, **file_preview_context(resource),
+        'can_edit_resource': is_portal_admin(request.user) or resource.mentor_id == request.user.pk,
+    })
 
 
 def file_preview_context(resource):
@@ -75,30 +80,40 @@ def file_preview_context(resource):
     }
 
 
-@portal_admin_required
+@login_required
 @require_http_methods(['GET', 'POST'])
 def edit(request, pk=None):
+    if not can_add_resources(request.user):
+        raise PermissionDenied
+    administrator = is_portal_admin(request.user)
+    editable = Resource.objects.all() if administrator else Resource.objects.filter(mentor=request.user)
+    new_resource = Resource(mentor=None if administrator else request.user)
     if request.method == 'POST':
         with transaction.atomic():
             lock_resource_types()
-            resource = get_object_or_404(Resource.objects.select_for_update(), pk=pk) if pk is not None else Resource()
+            resource = get_object_or_404(editable.select_for_update(), pk=pk) if pk is not None else new_resource
             previous_document = resource.document.name
             was_published = resource.pk is not None and resource.is_published
             form = ResourceForm(request.POST, request.FILES, instance=resource)
             if form.is_valid():
                 resource = save_resource(form, previous_document=previous_document)
                 if resource.is_published and not was_published:
+                    recipients = active_interns()
+                    if resource.mentor_id:
+                        recipients = recipients.filter(mentor_id=resource.mentor_id)
+                        if resource.audience == Resource.Audience.SELECTED:
+                            recipients = recipients.filter(pk__in=resource.selected_interns.values('pk'))
                     notify(
-                        users=active_interns(), title='New resource published', message=resource.title,
+                        users=recipients, title='New resource published', message=resource.title,
                         source='Resources', target_url=reverse('resources:detail', args=(resource.pk,)),
                     )
                 messages.success(request, f'{resource.title} was saved.')
                 return redirect('resources:home')
     else:
-        resource = get_object_or_404(Resource, pk=pk) if pk is not None else Resource()
+        resource = get_object_or_404(editable, pk=pk) if pk is not None else new_resource
         form = ResourceForm(instance=resource)
 
-    stored = Resource.objects.get(pk=pk) if pk is not None and request.method == 'POST' else resource
+    stored = editable.get(pk=pk) if pk is not None and request.method == 'POST' else resource
     current_file = stored if stored.pk and stored.document else None
     return render(request, 'resources/form.html', {
         'current_file': current_file,
@@ -107,7 +122,7 @@ def edit(request, pk=None):
         'resource': resource,
         'page_title': 'Edit resource' if pk is not None else 'Add resource',
         'resource_types': ResourceType.objects.all(),
-        'existing_resources': Resource.objects.order_by('title', 'pk'),
+        'existing_resources': editable.order_by('title', 'pk'),
     })
 
 
@@ -150,7 +165,7 @@ def preview(request, pk):
 
 def document_response(request, pk, *, inline):
     resource = get_object_or_404(
-        visible_resources(administrator=is_portal_admin(request.user)),
+        visible_resources(request.user),
         pk=pk,
         kind=Resource.Kind.DOCUMENT,
     )

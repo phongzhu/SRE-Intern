@@ -237,3 +237,90 @@ class ResourceLibraryTests(TestCase):
         self.assertRedirects(response, reverse('resources:manage_types'))
         self.assertFalse(storage.exists(name))
         self.assertFalse(Resource.objects.filter(pk=resource.pk).exists())
+
+    def test_mentor_resource_follows_assignment_and_keeps_drafts_private(self):
+        users = get_user_model().objects
+        mentor = users.create_user('mentor1', email='mentor1@example.test')
+        other = users.create_user('mentor2', email='mentor2@example.test')
+        mentors = Group.objects.get_or_create(name='Mentor')[0]
+        mentors.user_set.add(mentor, other)
+        peer = users.create_user('peer', email='peer@example.test', mentor=other)
+        interns = Group.objects.get_or_create(name='Intern')[0]
+        interns.user_set.add(self.intern, peer)
+        self.intern.mentor = mentor
+        self.intern.save(update_fields=['mentor'])
+        home = reverse('resources:home')
+        create = reverse('resources:create')
+        self.client.force_login(mentor)
+        self.assertContains(self.client.get(home), 'Add a resource')
+        self.assertContains(self.client.get(create), 'All assigned interns')
+        self.assertEqual(self.client.get(reverse('resources:manage_types')).status_code, 403)
+        data = {'title': 'Mentor handbook', 'kind': 'document', 'mentor': other.pk}
+        self.assertRedirects(self.client.post(create, {
+            **data, 'document': SimpleUploadedFile('notes.txt', b'notes'),
+        }), home)
+        resource = Resource.objects.get(title=data['title'])
+        self.assertEqual(resource.mentor, mentor)
+        edit = reverse('resources:edit', args=[resource.pk])
+        urls = [reverse('resources:' + action, args=[resource.pk]) for action in ('detail', 'download', 'preview')]
+        self.client.force_login(self.administrator)
+        self.assertContains(self.client.get(home), resource.title)
+        self.client.force_login(self.intern)
+        self.assertNotContains(self.client.get(home), resource.title)
+        self.assertEqual(self.client.get(urls[0]).status_code, 404)
+        self.client.force_login(mentor)
+        self.assertRedirects(self.client.post(edit, {**data, 'is_published': 'on'}), home)
+        self.assertTrue(self.intern.portal_notifications.filter(notification__message=resource.title).exists())
+        self.assertFalse(peer.portal_notifications.filter(notification__message=resource.title).exists())
+        for user in (mentor, self.administrator, self.intern):
+            self.client.force_login(user)
+            self.assertContains(self.client.get(home), resource.title)
+            for url in urls:
+                self.assertEqual(self.client.get(url).status_code, 200)
+        for user in (other, peer):
+            self.client.force_login(user)
+            self.assertNotContains(self.client.get(home), resource.title)
+            for url in urls:
+                self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(other)
+        self.assertEqual(self.client.post(edit, data).status_code, 404)
+        self.assertNotContains(self.client.get(create), resource.title)
+        self.intern.mentor = other
+        self.intern.save(update_fields=['mentor'])
+        self.client.force_login(self.intern)
+        self.assertEqual(self.client.get(urls[1]).status_code, 404)
+
+    def test_selected_mentor_audience(self):
+        users = get_user_model().objects
+        mentor = users.create_user('author', email='author@example.test')
+        Group.objects.get_or_create(name='Mentor')[0].user_set.add(mentor)
+        peer = users.create_user('peer', email='peer@example.test', mentor=mentor)
+        outsider = users.create_user('unassigned', email='outside@example.test')
+        self.intern.mentor = mentor
+        self.intern.save(update_fields=['mentor'])
+        Group.objects.get_or_create(name='Intern')[0].user_set.add(self.intern, peer, outsider)
+        self.client.force_login(mentor)
+        create = reverse('resources:create')
+        self.assertNotContains(self.client.get(create), 'unassigned')
+        data = {'title': 'Private guide', 'kind': 'guide', 'guide': 'Read this',
+                'audience': 'selected', 'is_published': 'on'}
+        for ids in ([], [outsider.pk]):
+            response = self.client.post(create, {**data, 'selected_interns': ids})
+            self.assertIn('selected_interns', response.context['form'].errors)
+        self.assertEqual(self.client.post(create, {**data, 'selected_interns': [self.intern.pk]}).status_code, 302)
+        resource = Resource.objects.get(title=data['title'])
+        detail = reverse('resources:detail', args=[resource.pk])
+        edit = reverse('resources:edit', args=[resource.pk])
+        self.assertTrue(self.intern.portal_notifications.filter(notification__message=resource.title).exists())
+        self.assertFalse(peer.portal_notifications.filter(notification__message=resource.title).exists())
+        for user in (self.intern, self.administrator):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(detail).status_code, 200)
+        self.client.force_login(peer)
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('resources:home')), resource.title)
+        self.client.force_login(mentor)
+        self.assertEqual(self.client.post(edit, {**data, 'audience': 'all'}).status_code, 302)
+        self.assertFalse(resource.selected_interns.exists())
+        self.client.force_login(peer)
+        self.assertEqual(self.client.get(detail).status_code, 200)

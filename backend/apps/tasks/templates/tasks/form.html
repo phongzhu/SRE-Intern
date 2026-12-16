@@ -1,16 +1,38 @@
 {% extends "base.html" %}
 {% load static %}
-{% block scripts %}{% if show_availability %}<script src="{% static 'js/task-availability.js' %}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if show_availability %}<script src="{% static 'js/task-availability.js' %}?v=20261216" defer></script>{% endif %}{% endblock %}
 {% block title %}{{ page_title }} | Task Management{% endblock %}
 {% block body_class %} task-workspace{% endblock %}
 {% block content %}
-<section class="reporting-page reporting-form-page">
-    <a class="report-back" href="{% url 'tasks:home' %}">← Back to Task Management</a>
-    <header class="reporting-heading"><h1>{{ page_title }}</h1></header>
+<section class="reporting-page {% if show_availability %}assignment-page{% else %}task-form-page{% endif %}" aria-label="{{ page_title }}"{% if not show_availability %} data-assistant-collapsed{% endif %}>
     <form method="post" class="panel report-form-card" {% if show_availability %}data-task-availability="{% url 'tasks:availability' %}"{% endif %}>
         {% csrf_token %}
+        {% if show_availability %}<div class="assignment-body">{% endif %}
         {{ form.non_field_errors }}
-        <div class="report-form-grid">{% include "reporting/partials/form_fields.html" %}</div>
+        <div class="assignment-fields">
+            {% for field in form %}
+                {% if field.name == 'interns' %}
+                    <fieldset class="assignment-interns">
+                        <legend>{{ field.label }}</legend>
+                        <div class="assignment-options">
+                            {% for option in field %}
+                                <label>{{ option.tag }}<span>{{ option.choice_label }}</span></label>
+                            {% empty %}
+                                <p>No interns available for assignment.</p>
+                            {% endfor %}
+                        </div>
+                        {{ field.errors }}
+                    </fieldset>
+                {% else %}
+                    <div class="report-field assignment-{{ field.name }}">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                        {{ field.errors }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
         {% if show_availability %}<ul class="review-event-list" data-task-availability-results aria-live="polite" hidden></ul>{% endif %}
         {% if availability %}
             <section class="reporting-table-card" aria-label="Schedule availability">
@@ -21,11 +43,22 @@
                 <label class="account-active-option"><input type="checkbox" name="confirm_unscheduled"><span>Allow assignment on a non-working, unconfigured, or approved absence date</span></label>
             </section>
         {% endif %}
+        {% if show_availability %}</div>{% endif %}
         <div class="report-form-actions">
             <a class="button button-quiet" href="{% url 'tasks:home' %}">Cancel</a>
             {% if show_availability %}<button class="button button-quiet" name="intent" value="preview">Check availability</button>{% endif %}
             <button class="button" name="intent" value="save">{{ button }}</button>
         </div>
     </form>
+    {% if show_availability %}
+        <aside class="panel assignment-workload" aria-labelledby="workload-title">
+            <header class="report-section-heading"><h2 id="workload-title">Current tasks</h2></header>
+            <div tabindex="0" role="region" aria-labelledby="workload-title" aria-live="polite" hx-get="{% url 'tasks:workload' %}"
+                 hx-trigger="load, change from:.assignment-interns"
+                 hx-include=".assignment-interns input" hx-sync="this:replace">
+                {% include "tasks/workload.html" %}
+            </div>
+        </aside>
+    {% endif %}
 </section>
 {% endblock %}

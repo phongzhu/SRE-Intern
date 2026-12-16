@@ -2,14 +2,14 @@
     <header class="report-section-heading"><h2>{% if person %}{{ person.get_full_name|default:person.username }} · {{ month|date:"F Y" }}{% else %}Week of {{ week_start|date:"M j" }} – {{ week_end|date:"M j, Y" }}{% endif %}</h2>
         <div class="report-heading-actions schedule-period-controls" role="group" aria-label="Calendar navigation">
             {% if person %}
-            {% if role != 'intern' %}<a class="button button-quiet" href="{% querystring intern=None date=selected|date:'Y-m-d' month=None focus=None tab=None %}">Team schedule</a>{% endif %}
-            <a class="button button-quiet" href="{% querystring month=previous|date:'Y-m' date=None focus=None tab=None %}">Previous month</a>
-            <a class="button button-quiet" href="{% querystring month=None date=None focus=None tab=None %}">Current month</a>
-            <a class="button button-quiet" href="{% querystring month=next|date:'Y-m' date=None focus=None tab=None %}">Next month</a>
+            {% if role != 'intern' or active_tab == 'team' %}<a class="button button-quiet" href="{% querystring intern=None date=selected|date:'Y-m-d' month=None focus=None %}">Team schedule</a>{% endif %}
+            <a class="button button-quiet" href="{% querystring month=previous|date:'Y-m' date=None focus=None %}">Previous month</a>
+            <a class="button button-quiet" href="{% querystring month=None date=None focus=None %}">Current month</a>
+            <a class="button button-quiet" href="{% querystring month=next|date:'Y-m' date=None focus=None %}">Next month</a>
             {% else %}
-            <a class="button button-quiet" href="{% querystring date=previous_week|date:'Y-m-d' month=None focus=None tab=None %}">Previous week</a>
-            <a class="button button-quiet" href="{% querystring date=today|date:'Y-m-d' month=None focus=None tab=None %}">Current week</a>
-            <a class="button button-quiet" href="{% querystring date=next_week|date:'Y-m-d' month=None focus=None tab=None %}">Next week</a>
+            <a class="button button-quiet" href="{% querystring date=previous_week|date:'Y-m-d' month=None focus=None %}">Previous week</a>
+            <a class="button button-quiet" href="{% querystring date=today|date:'Y-m-d' month=None focus=None %}">Current week</a>
+            <a class="button button-quiet" href="{% querystring date=next_week|date:'Y-m-d' month=None focus=None %}">Next week</a>
             {% endif %}
         </div>
     </header>
@@ -17,19 +17,38 @@
         {% include "scheduling/month_calendar.html" %}
     {% else %}
     <form class="report-filters schedule-team-filters" method="get" aria-label="Filter team schedule">
+        {% if active_tab == 'team' %}<input type="hidden" name="tab" value="team">{% endif %}
         <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
-        <label>Search interns<input type="search" name="q" value="{{ query }}"></label>
+        <label>Search interns<input type="search" name="q" placeholder="Search by name" value="{{ query }}"></label>
         <label>Group<select name="group"><option value="">All groups</option>{% for group in groups %}<option value="{{ group.pk }}" {% if request.GET.group == group.pk|stringformat:"s" %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select></label>
-        <button class="button button-quiet">Apply filters</button>
+        <button class="button">Apply filters</button>
     </form>
     <div class="reporting-table-scroll schedule-matrix-scroll" role="region" aria-label="Weekly schedule matrix" tabindex="0">
         <table class="reporting-table schedule-matrix">
-            <thead><tr><th scope="col">Intern / group</th>{% for day in dates %}<th scope="col" class="{% if day == selected %}schedule-selected{% elif day == today %}schedule-today{% endif %}"><a class="schedule-day-link" href="{% querystring date=day|date:'Y-m-d' month=None focus=None tab=None %}" aria-label="{{ day|date:'l, F j, Y' }}{% if day == today %} (today){% endif %}" {% if day == selected %}aria-current="date"{% endif %}><span>{{ day|date:"D" }}</span><small>{{ day|date:"M j" }}</small></a></th>{% endfor %}</tr></thead>
+            <thead><tr><th scope="col">Intern / group</th>{% for day in dates %}<th scope="col" class="{% if day == selected %}schedule-selected{% elif day == today %}schedule-today{% endif %}"><a class="schedule-day-link" href="{% querystring date=day|date:'Y-m-d' month=None focus=None %}" aria-label="{{ day|date:'l, F j, Y' }}{% if day == today %} (today){% endif %}" {% if day == selected %}aria-current="date"{% endif %}><span>{{ day|date:"D" }}</span><small>{{ day|date:"M j" }}</small></a></th>{% endfor %}</tr></thead>
             <tbody>
                 {% for intern, cells, group_names in rows %}
-                    <tr><th scope="row"><a class="schedule-intern-link" href="{% url 'scheduling:home' %}?intern={{ intern.pk }}&amp;date={{ selected|date:'Y-m-d' }}">{{ intern.get_full_name|default:intern.username }}</a>{% if group_names %}<small>{{ group_names }}</small>{% endif %}</th>
+                    <tr><th scope="row">
+                        {% with name=intern.get_full_name|default:intern.username %}
+                            <div class="schedule-intern">
+                                <span>{{ name }}{% if group_names %}<small>{{ group_names }}</small>{% endif %}</span>
+                                <a class="schedule-intern-link" href="{% url 'scheduling:home' %}?{% if active_tab == 'team' %}tab=team&amp;{% endif %}intern={{ intern.pk }}&amp;date={{ selected|date:'Y-m-d' }}"
+                                   aria-label="View schedule for {{ name }}" title="View schedule for {{ name }}">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </a>
+                            </div>
+                        {% endwith %}
+                    </th>
                         {% for cell in cells %}<td class="{% if cell.date == selected %}schedule-selected{% elif cell.date == today %}schedule-today{% endif %}">
+                            {% if active_tab == 'team' %}
+                                <span class="schedule-code schedule-{{ cell.availability }}" title="{{ cell.label }}">{{ cell.code }}</span>
+                                {% if cell.hours %}<small>{{ cell.hours }}</small>{% endif %}
+                            {% else %}
                             <a class="schedule-code schedule-{{ cell.availability }}" href="{% url 'scheduling:cell' intern.pk cell.date|date:'Y-m-d' %}" title="{{ cell.label }}{% if cell.hours %} · {{ cell.hours }}{% endif %}" aria-label="{{ intern.get_full_name|default:intern.username }}, {{ cell.date|date:'M j' }}, {{ cell.label }}">{{ cell.code }}</a>
+                            {% endif %}
                         </td>{% endfor %}
                     </tr>
                 {% empty %}<tr><td colspan="{{ dates|length|add:1 }}" class="report-empty">No interns match this schedule view.</td></tr>{% endfor %}

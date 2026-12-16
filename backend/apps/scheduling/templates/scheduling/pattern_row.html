@@ -1,5 +1,15 @@
 <tr>
-    {% for field in pattern %}
-        <td><label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% if forloop.first %}{{ pattern.non_field_errors }}{% endif %}</td>
-    {% endfor %}
+    <th scope="row">
+        {{ pattern.week.as_hidden }}{{ pattern.weekday.as_hidden }}
+        <span data-day>{% for day, label in pattern.fields.weekday.choices %}{% if day|stringformat:"s" == pattern.weekday.value|stringformat:"s" %}{{ label|slice:":3" }}{% endif %}{% endfor %}</span>
+        {{ pattern.week.errors }}{{ pattern.weekday.errors }}
+    </th>
+    <td>
+        <label class="visually-hidden" for="{{ pattern.availability.id_for_label }}">Shift</label>
+        {{ pattern.availability }}{{ pattern.availability.errors }}
+        {{ pattern.non_field_errors }}
+    </td>
+    <td><label class="visually-hidden" for="{{ pattern.starts_at.id_for_label }}">Start</label>{{ pattern.starts_at }}<span hidden>—</span>{{ pattern.starts_at.errors }}</td>
+    <td class="pattern-split"><label class="visually-hidden" for="{{ pattern.split_at.id_for_label }}">Split (optional)</label>{{ pattern.split_at }}<span hidden>—</span>{{ pattern.split_at.errors }}</td>
+    <td><label class="visually-hidden" for="{{ pattern.ends_at.id_for_label }}">End</label>{{ pattern.ends_at }}<span hidden>—</span>{{ pattern.ends_at.errors }}</td>
 </tr>

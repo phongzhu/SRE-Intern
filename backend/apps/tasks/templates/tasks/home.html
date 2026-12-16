@@ -37,7 +37,22 @@
                             <td>{{ task.get_kind_display }}</td><td>{{ task.get_priority_display }}</td>
                             <td><span class="report-status">{{ task.get_status_display }}</span></td>
                             <td>{{ task.created_by.get_full_name|default:task.created_by.username|default:"—" }}</td>
-                            <td><a href="{% url 'tasks:detail' task.pk %}">View details</a>{% if role != 'intern' %} · <a href="{% url 'tasks:edit' task.pk %}">Edit</a>{% else %} · <a href="{% url 'tasks:detail' task.pk %}#task-update">Update status</a>{% endif %}</td>
+                            <td>
+                                <div class="task-row-actions">
+                                    <a href="{% url 'tasks:detail' task.pk %}" title="View details" aria-label="View details for {{ task.title }}">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </a>
+                                    {% if role != 'intern' %}
+                                        <a href="{% url 'tasks:edit' task.pk %}" title="Edit task" aria-label="Edit task {{ task.title }}">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12a2.83 2.83 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4"/></svg>
+                                        </a>
+                                    {% else %}
+                                        <a href="{% url 'tasks:detail' task.pk %}#task-update" title="Update status" aria-label="Update status for {{ task.title }}">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </td>
                         </tr>
                     {% empty %}
                         <tr><td colspan="8" class="report-empty">{% if query or request.GET.status or request.GET.intern or request.GET.kind or request.GET.priority or request.GET.work_date %}No tasks match these filters.{% elif role == 'intern' %}No tasks have been assigned to you yet.{% else %}No tasks have been assigned yet.{% endif %}</td></tr>

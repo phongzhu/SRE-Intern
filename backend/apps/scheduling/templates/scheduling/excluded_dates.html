@@ -1,0 +1,11 @@
+<div data-excluded-dates>
+    <div class="excluded-date-list">
+        {% for day in widget.value %}
+            <div class="excluded-date-row">
+                <input type="date" name="{{ widget.name }}" value="{{ day }}" {% if forloop.first %}id="{{ widget.attrs.id }}"{% endif %} aria-label="Excluded date {{ forloop.counter }}">
+                <button type="button" class="button button-quiet" data-remove-date aria-label="Remove date {{ forloop.counter }}">Remove</button>
+            </div>
+        {% endfor %}
+    </div>
+    <button type="button" class="button button-quiet" data-add-date>+ Add another date</button>
+</div>

@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Availability(models.TextChoices):
@@ -29,6 +32,16 @@ class Rotation(models.Model):
     archived_on = models.DateField(null=True, blank=True)
     previous_version = models.ForeignKey('self', null=True, blank=True, on_delete=models.PROTECT)
     weeks = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(12)])
+
+    @property
+    def repetition_stop_date(self):
+        """Last day of the current or first cycle, if later cycles remain."""
+        if self.archived_on:
+            return None
+        cycle_days = self.weeks * 7
+        elapsed = max(0, (timezone.localdate() - self.starts_on).days)
+        last_day = self.starts_on + timedelta(days=(elapsed // cycle_days + 1) * cycle_days - 1)
+        return last_day if not self.ends_on or self.ends_on > last_day else None
 
     def __str__(self):
         return self.name

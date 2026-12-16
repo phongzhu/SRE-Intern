@@ -1,0 +1,20 @@
+{% load static %}
+<section class="reporting-page learning" id="learning" aria-label="Sandbox"
+         data-role="{% if is_portal_admin or is_admin %}Admin{% else %}Intern{% endif %}" data-user="{{ user.pk }}" data-name="{{ user.get_full_name|default:user.username }}">
+    <div class="reporting-tabbar">
+        <nav class="reporting-tabs" aria-label="Sandbox sections">
+            <a href="#modules">Learning Modules</a>
+            {% if is_portal_admin or is_admin %}<a href="#summary">Intern Project Summary</a>{% endif %}
+            <a href="#access">Sandbox Access</a>
+        </nav>
+        {% if is_portal_admin or is_admin %}
+            <a hidden class="button report-primary-action" href="#new">+ Add module</a>
+            <button type="button" class="button report-primary-action" data-action="add-link" hidden>+ Add external link</button>
+        {% endif %}
+    </div>
+    <div id="learning-content" tabindex="-1"></div>
+    <dialog id="learning-dialog" aria-labelledby="learning-prompt"></dialog>
+    <div role="status" id="learning-notice"></div>
+</section>
+<script src="{% static 'js/sandbox-curriculum.js' %}" defer></script>
+<script src="{% static 'js/sandbox-learning.js' %}?v=project-summary-tab" defer></script>

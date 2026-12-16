@@ -5,8 +5,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.db.models import Count, Prefetch, Q
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,7 +18,7 @@ from apps.notifications.services.notifications import notify
 from apps.scheduling.selectors import schedule_rows
 
 from .forms import ActivityForm, AssignmentForm, FeedbackForm, ProgressForm, TaskFieldsForm
-from .models import Task, TaskActivity
+from .models import Task, TaskActivity, TaskAttachment
 from .selectors import assignable_interns, task_access, visible_tasks
 
 SUMMARY_LABELS = {'today': 'Today', 'pending': 'Pending', 'in_progress': 'In Progress',
@@ -81,6 +81,21 @@ def home(request):
         'statuses': Task.Status.choices, 'kinds': Task.Kind.choices, 'priorities': Task.Priority.choices,
         'interns': interns, 'query': query,
     })
+
+
+@login_required
+@require_GET
+def workload(request):
+    role = task_access(request.user)
+    if role == 'intern':
+        raise PermissionDenied
+    ids = [value for value in request.GET.getlist('interns')
+           if value.isascii() and value.isdecimal() and len(value) < 19]
+    tasks = visible_tasks(request.user, role).exclude(status=Task.Status.COMPLETED).select_related(None)
+    interns = assignable_interns(request.user, role).filter(pk__in=ids).prefetch_related(
+        Prefetch('tasks', queryset=tasks.order_by('work_date', 'pk'), to_attr='open_tasks')
+    )
+    return render(request, 'tasks/workload.html', {'selected_interns': interns})
 
 
 @login_required
@@ -159,7 +174,7 @@ def detail(request, pk):
 
 def render_detail(request, task, role, form=None):
     return render(request, 'tasks/detail.html', {
-        'task': task, 'role': role, 'activity': task.activity.select_related('actor'),
+        'task': task, 'role': role, 'activity': task.activity.select_related('actor').prefetch_related('attachments'),
         'form': form or (ProgressForm(initial={'status': task.status}) if role == 'intern' else FeedbackForm()),
     })
 
@@ -190,12 +205,13 @@ def update_status(request, pk):
     if role != 'intern':
         raise PermissionDenied
     task = get_object_or_404(Task.objects.select_for_update(), pk=pk, intern=request.user)
-    form = ProgressForm(request.POST)
+    form = ProgressForm(request.POST, request.FILES)
     if not form.is_valid():
         return render_detail(request, task, role, form)
     activity = form.save(commit=False)
+    attachments = form.cleaned_data['attachments']
     previous = task.status
-    if activity.status != previous or any((activity.remarks, activity.issues, activity.completion_notes)):
+    if attachments or activity.status != previous or any((activity.remarks, activity.issues, activity.completion_notes)):
         task.status = activity.status
         if task.status in (Task.Status.IN_PROGRESS, Task.Status.COMPLETED) and not task.started_at:
             task.started_at = timezone.now()
@@ -204,6 +220,8 @@ def update_status(request, pk):
         task.save(update_fields=('status', 'started_at', 'completed_at'))
         activity.task, activity.actor, activity.kind = task, request.user, TaskActivity.Kind.PROGRESS
         activity.save()
+        for upload in attachments:
+            TaskAttachment.objects.create(activity=activity, file=upload, filename=upload.name)
         audit(request.user, task, AuditEvent.Action.UPDATE, 'Recorded task progress',
               previous={'status': previous}, new={'status': task.status})
     return redirect('tasks:detail', pk=pk)
@@ -224,3 +242,18 @@ def feedback(request, pk):
                                 remarks=form.cleaned_data['remarks'])
     audit(request.user, task, AuditEvent.Action.UPDATE, 'Provided task feedback')
     return redirect('tasks:detail', pk=pk)
+
+
+@login_required
+@require_GET
+def download_attachment(request, pk):
+    tasks = visible_tasks(request.user, task_access(request.user))
+    attachment = get_object_or_404(TaskAttachment, pk=pk, activity__task__in=tasks)
+    try:
+        stream = attachment.file.open('rb')
+    except FileNotFoundError as exc:
+        raise Http404 from exc
+    response = FileResponse(stream, as_attachment=True, filename=attachment.filename,
+                            content_type='application/octet-stream')
+    response['Cache-Control'] = 'private, no-store'
+    return response

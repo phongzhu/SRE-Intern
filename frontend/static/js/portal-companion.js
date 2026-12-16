@@ -89,7 +89,7 @@
 
     let dismissed = false;
     try { dismissed = sessionStorage.getItem(dismissedKey) === 'true'; } catch (_) {}
-    setOpen(!dismissed);
+    setOpen(!dismissed && !document.querySelector('[data-assistant-collapsed]'));
     startPoseSequence();
     reducedMotion.addEventListener('change', startPoseSequence);
     toggle.addEventListener('click', () => setOpen(panel.hidden, true, true));

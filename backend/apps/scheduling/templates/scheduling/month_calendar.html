@@ -10,8 +10,12 @@
                     {% for cell in week %}
                         <td class="{% if cell.date == selected %}schedule-selected{% elif cell.date == today %}schedule-today{% endif %}">
                             {% if cell %}
-                                <a class="schedule-day-link" href="{% querystring date=cell.date|date:'Y-m-d' month=None focus=None tab=None %}" aria-label="Show daily summary for {{ cell.date|date:'l, F j' }}" {% if cell.date == selected %}aria-current="date"{% endif %}>{{ cell.date|date:"j" }}</a>
-                                <a class="schedule-code schedule-{{ cell.availability }}" href="{% url 'scheduling:cell' person.pk cell.date|date:'Y-m-d' %}" aria-label="{{ cell.date|date:'F j' }}, {{ cell.label }}"><span class="schedule-month-label">{{ cell.label }}</span><span class="schedule-month-code" aria-hidden="true">{{ cell.code }}</span></a>
+                                <a class="schedule-day-link" href="{% querystring date=cell.date|date:'Y-m-d' month=None focus=None %}" aria-label="Show daily summary for {{ cell.date|date:'l, F j' }}" {% if cell.date == selected %}aria-current="date"{% endif %}>{{ cell.date|date:"j" }}</a>
+                                {% if active_tab == 'team' %}
+                                    <span class="schedule-code schedule-{{ cell.availability }}" title="{{ cell.label }}"><span class="schedule-month-label">{{ cell.label }}</span><span class="schedule-month-code">{{ cell.code }}</span></span>
+                                {% else %}
+                                    <a class="schedule-code schedule-{{ cell.availability }}" href="{% url 'scheduling:cell' person.pk cell.date|date:'Y-m-d' %}" aria-label="{{ cell.date|date:'F j' }}, {{ cell.label }}"><span class="schedule-month-label">{{ cell.label }}</span><span class="schedule-month-code" aria-hidden="true">{{ cell.code }}</span></a>
+                                {% endif %}
                                 {% if cell.hours %}<small>{{ cell.hours }}</small>{% endif %}
                             {% endif %}
                         </td>

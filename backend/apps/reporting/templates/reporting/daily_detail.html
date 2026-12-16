@@ -1,16 +1,1 @@
-{% extends "base.html" %}
-{% block title %}{{ report.get_kind_display }} | Daily Reports{% endblock %}
-{% block content %}
-<section class="reporting-page">
-    {% include "reporting/partials/navigation.html" with active_tab="daily" %}
-    <header class="reporting-heading">
-        <div><h1>{{ report.get_kind_display }} report</h1><p>{{ report.intern.get_full_name|default:report.intern.username }} · {{ report.date|date:"M j, Y" }} · {{ report.availability }}</p></div>
-        <div class="report-heading-actions"><a class="button button-quiet" href="{% url 'reporting:daily' %}">Report history</a><a class="button" href="{% url 'reporting:daily_pdf' report.pk %}">Download PDF</a></div>
-    </header>
-    <article class="panel reporting-table-card">
-        {% include "reporting/partials/daily_tasks.html" with rows=report.task_snapshot %}
-        {% if report.notes %}<section class="report-prose"><h2>{% if report.kind == 'sod' %}Other planned activities{% else %}Remarks and additional activities{% endif %}</h2>{{ report.notes|linebreaks }}</section>{% endif %}
-        {% if report.issues %}<section class="report-prose"><h2>Issues</h2>{{ report.issues|linebreaks }}</section>{% endif %}
-    </article>
-</section>
-{% endblock %}
+{% extends "reporting/workspace.html" %}

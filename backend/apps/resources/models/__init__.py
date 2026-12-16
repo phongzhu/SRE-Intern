@@ -1,6 +1,7 @@
 from pathlib import Path
 from uuid import uuid4
 
+from django.conf import settings
 from django.core.validators import FileExtensionValidator, URLValidator
 from django.db import models
 from django.db.models import Q
@@ -36,6 +37,13 @@ class Resource(models.Model):
         DOCUMENT = 'document', 'Document'
         LINK = 'link', 'Link'
 
+    mentor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="mentored_resources")
+    class Audience(models.TextChoices):
+        ALL = 'all', 'All assigned interns'
+        SELECTED = 'selected', 'Selected interns'
+
+    audience = models.CharField(max_length=8, choices=Audience.choices, default=Audience.ALL)
+    selected_interns = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='selected_resources')
     title = models.CharField(max_length=180)
     description = models.CharField(max_length=300, blank=True)
     resource_type = models.CharField(max_length=60, default='')

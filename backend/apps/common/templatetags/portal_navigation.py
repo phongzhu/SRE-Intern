@@ -25,12 +25,12 @@ PAGES = {
     },
     'resources': {'create': 'Add resource', 'edit': 'Edit resource', 'detail': 'Resource details', 'manage_types': 'Manage types', 'remove_type': 'Remove type'},
     'sandbox': {'environment_detail': 'Environment details'},
-    'scheduling': {'cell': 'Schedule details', 'file_request': 'File request', 'configure': 'Create rotation', 'rotation_detail': 'Rotation details', 'edit_rotation': 'Revise rotation', 'create_group': 'Create group', 'edit_group': 'Edit group'},
+    'scheduling': {'cell': 'Schedule details', 'file_request': 'File request', 'configure': 'Create rotation', 'rotation_detail': 'Rotation details', 'edit_rotation': 'Revise rotation', 'delete_rotation': 'Delete rotation', 'create_group': 'Create group', 'edit_group': 'Edit group'},
     'tasks': {'assign': 'Assign task', 'log': 'Log ad hoc task', 'detail': 'Task details', 'edit': 'Edit task'},
 }
 
 TABS = {
-    'scheduling': {'rotations': 'Manage Rotations', 'requests': 'Requests'},
+    'scheduling': {'rotations': 'Manage Rotations', 'team': 'Team Schedule', 'requests': 'Requests', 'history': 'Request history'},
     'notifications': {'announcements': 'Announcements', 'sent': 'Sent messages', 'email': 'Email delivery'},
     'reporting': {'observations': 'Monitoring observations', 'weekly': 'Weekly reports', 'exports': 'Report exports'},
     'sandbox': {'environments': 'Environments', 'assignments': 'Assignments', 'exercises': 'Exercises'},

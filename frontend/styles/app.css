@@ -12,9 +12,12 @@
 @import "./pages/resources.css";
 @import "./pages/login.css";
 @import "./pages/dashboard.css";
+@import "./pages/freedom-wall.css";
 @import "./pages/modules.css";
 @import "./pages/reporting.css";
+@import "./pages/report-workspace.css";
 @import "./pages/sandbox.css";
+@import "./pages/content-audience.css";
 @import "./pages/notifications.css";
 @import "./pages/audit.css";
 @import "./pages/tasks.css";

@@ -1,0 +1,20 @@
+<section class="wall" id="wall" data-role="{% if is_portal_admin %}Admin{% elif mentor_only or show_mentees %}Mentor{% else %}Intern{% endif %}"
+         data-user="{{ user.pk }}" data-name="{{ user.get_full_name|default:user.username }}" aria-label="Freedom Wall">
+    <div id="wall-stats"></div>
+    <div class="wall-board">
+        <div class="reporting-tabbar">
+            <div id="wall-tabs" class="reporting-tabs" role="group" aria-label="Discussion views"></div>
+            <button class="button" data-action="create">+ Create Post</button>
+        </div>
+        <div class="wall-tools">
+            <label>Search<input type="search" id="wall-query" placeholder="Search discussions…" maxlength="120"></label>
+            <button id="wall-toggle" data-action="filters" aria-expanded="false" aria-controls="wall-category wall-status wall-sort">Filters</button>
+            <label>Category<select id="wall-category"></select></label>
+            <label>Status<select id="wall-status"></select></label>
+            <label>Sort by<select id="wall-sort"><option>Newest first</option><option>Oldest first</option><option>Most comments</option></select></label>
+        </div>
+        <div id="wall-feed"></div>
+    </div>
+    <dialog id="wall-dialog" aria-labelledby="wall-dialog-title"><form id="wall-form" method="dialog"></form></dialog>
+    <div id="wall-toast" role="status"></div>
+</section>

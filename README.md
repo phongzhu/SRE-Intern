@@ -9,7 +9,7 @@ An Ubuntu-friendly Django starter for the SRE Intern Portal proposal. This repos
 - Admin, Intern, and Mentor roles, with administrator-only access to User Management and Audit Trail. Administrators assign mentors on intern accounts, and mentors see their assigned interns on Home. `/admin/` opens the portal UI; advanced Django administration is available at `/technical-admin/`.
 - Administrator-managed resource library with guides, protected document downloads, and links for interns.
 - Feature folders for accounts, resources, reporting, sandbox, audit, and notifications.
-- Docker Compose with PostgreSQL 18, Django, Nginx, persistent database/media storage, and local-only port 8080.
+- Docker Compose with PostgreSQL 18, Django, Nginx, persistent database/media storage, and a configurable loopback port.
 - Tailwind CSS, locally served HTMX and Chart.js, and installed WeasyPrint/Matplotlib libraries.
 - Access tests, a PDF installation check, and a GitHub Actions workflow for the complete local stack.
 
@@ -27,20 +27,26 @@ docker info
 
 If `docker info` fails with a permission error, follow the [official Linux post-install guide](https://docs.docker.com/engine/install/linux-postinstall/) or ask your workstation administrator to configure Docker access. Membership in the Docker group gives root-level access. Do not change the socket to world-writable.
 
-Clone this repository using its actual GitHub URL. Replace `YOUR-OWNER` with the repository owner:
+Clone the project and generate your local configuration.
 
 ```bash
-mkdir -p ~/Projects
-cd ~/Projects
-git clone https://github.com/YOUR-OWNER/sre-intern-portal.git
-cd sre-intern-portal
+git clone https://github.com/phongzhu/SRE-Intern.git
+cd SRE-Intern
+python3 scripts/create_local_env.py
+```
+
+Open the generated `.env` and set `PORTAL_PORT` to a free port on your machine. For example, use `PORTAL_PORT=8091` if that port is available. Then start the stack and create your first account.
+
+```bash
 bash scripts/start.sh
 bash scripts/manage.sh createsuperuser
 ```
 
-Open [http://localhost:8080](http://localhost:8080) and sign in using the username/password you just created. The password prompt does not display characters while you type. No default account or password is included.
+Open the URL printed by the start script and sign in with the account you created. To change the host port later, update `PORTAL_PORT` and rerun the start script.
 
-The start script creates a private `.env` with unique local credentials, builds Python and frontend dependencies, starts PostgreSQL, applies committed migrations, creates role groups, collects static assets, and starts Django with Nginx. The first build needs internet access. Python, Node, PostgreSQL, and Nginx do not need separate host installations when you use this Docker setup. Only the system Python 3 used for `.env` generation is needed on the host.
+Docker Compose builds the Django backend and frontend assets using [the Dockerfile](infrastructure/docker/Dockerfile), starts a fresh PostgreSQL database, and applies the repository's migrations. It also creates the role groups and collects static assets. The first build requires internet access. Docker supplies Node, the application runtime, PostgreSQL, and Nginx.
+
+Compose creates its own containers, networks, and named volumes. Django reaches PostgreSQL at `db:5432` on the internal database network, and Nginx reaches Django at `app:8000` on the web network. The [Nginx configuration](infrastructure/nginx/local.conf) serves static assets and proxies requests from the chosen loopback port. Each installation generates its own credentials and starts with an empty database. To run multiple copies on one machine, give each copy a distinct `COMPOSE_PROJECT_NAME` and `PORTAL_PORT` in its own `.env`.
 
 ## Daily commands
 
@@ -121,7 +127,7 @@ Each feature separates `models/`, `forms/`, `views/`, `services/`, `selectors/`,
 
 The resources page supports drafting and publishing guides, documents, and links. The observation, reporting, sandbox, notification, and audit pages remain development placeholders. Verified email onboarding, password recovery, login throttling, batch/enrollment models, PDF report workflows, scheduled delivery, and backup/restore procedures remain on the implementation list.
 
-Local development uses HTTP on `127.0.0.1:8080` and console email. The company VPN, Mailcow, EC2, EBS and production TLS are not needed for this laptop setup. They belong to the future company deployment. See [the production notes](docs/PRODUCTION_CHECKLIST.md) before using this project beyond local development.
+Local development uses HTTP on the configured loopback port and console email. The company VPN, Mailcow, EC2, EBS and production TLS are not needed for this laptop setup. They belong to the future company deployment. See [the production notes](docs/PRODUCTION_CHECKLIST.md) before using this project beyond local development.
 
 PostgreSQL and app ports are not published to the host. Database and media use named volumes. Stop commands keep them. Do not use `docker compose down --volumes` unless you intend to delete your local data. Changing `POSTGRES_PASSWORD` in `.env` after initialization does not change the existing database user's password.
 

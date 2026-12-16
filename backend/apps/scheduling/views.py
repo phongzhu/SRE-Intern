@@ -29,8 +29,12 @@ from .models import Availability, AvailabilityRequest, Rotation, RotationAssignm
 from .selectors import ABSENCE, UNCONFIGURED, schedule_rows
 
 
+def active_interns():
+    return User.objects.filter(groups__name=INTERN, is_active=True, is_superuser=False).exclude(groups__name=ADMIN)
+
+
 def schedule_access(user):
-    interns = User.objects.filter(groups__name=INTERN, is_active=True, is_superuser=False).exclude(groups__name=ADMIN)
+    interns = active_interns()
     if is_portal_admin(user):
         return 'admin', interns
     roles = set(user.groups.values_list('name', flat=True))
@@ -122,18 +126,20 @@ def selected_date(value, fallback):
 @require_http_methods(['GET', 'POST'])
 def home(request):
     role, allowed = schedule_access(request.user)
-    interns = allowed.order_by('last_name', 'first_name', 'username')
     tab = request.GET.get('tab')
-    if tab not in {'rotations', 'requests'}:
+    if tab == 'team' and role == 'intern' and request.method == 'GET':
+        allowed = active_interns().exclude(pk=request.user.pk)
+    elif tab not in {'rotations', 'requests', 'history'}:
         tab = 'schedule'
     if tab == 'rotations' and role != 'admin':
         raise PermissionDenied
     if request.method == 'POST' and tab != 'requests':
         raise PermissionDenied
 
+    interns = allowed.order_by('last_name', 'first_name', 'username')
     today = timezone.localdate()
     context = {'role': role, 'active_tab': tab, 'today': today}
-    if tab == 'schedule':
+    if tab in {'schedule', 'team'}:
         selected = selected_date(request.GET.get('date'), None)
         if selected:
             month = selected.replace(day=1)
@@ -142,7 +148,7 @@ def home(request):
             focus = selected_date(request.GET.get('focus'), today)
             selected = focus if focus.replace(day=1) == month else month
         personal = request.GET.get('intern')
-        if role == 'intern':
+        if role == 'intern' and tab != 'team':
             personal = str(request.user.pk)
         if personal is not None:
             if not (personal.isascii() and personal.isdecimal() and len(personal) < 19):
@@ -216,9 +222,13 @@ def home(request):
         intern_id = request.GET.get('intern', '')
         if role != 'intern' and intern_id.isascii() and intern_id.isdecimal() and len(intern_id) < 19:
             requests = requests.filter(intern_id=intern_id)
-        context.update({'interns': interns, 'pending': requests.filter(status=AvailabilityRequest.Status.PENDING, intern__in=allowed),
-                        'history': Paginator(requests.exclude(status=AvailabilityRequest.Status.PENDING), 20).get_page(request.GET.get('page')),
-                        'decision_form': DecisionForm()})
+        context['interns'] = interns
+        if tab == 'history':
+            resolved = requests.exclude(status=AvailabilityRequest.Status.PENDING).order_by('-reviewed_at', '-pk')
+            context['history'] = Paginator(resolved, 20).get_page(request.GET.get('page'))
+        else:
+            context['pending'] = requests.filter(status=AvailabilityRequest.Status.PENDING, intern__in=allowed)
+            context['decision_form'] = DecisionForm()
     return render(request, 'scheduling/home.html', context)
 
 
@@ -293,8 +303,13 @@ def assign_rotation(interns, rotation, start, end, group, previous):
     locked_ids = list(User.objects.select_for_update().filter(pk__in=[intern.pk for intern in interns]).order_by('pk').values_list('pk', flat=True))
     for intern_id in locked_ids:
         assignments = RotationAssignment.objects.filter(intern_id=intern_id).select_related('rotation').order_by('-effective_on')
-        if assignments.filter(effective_on__range=(start, end or date.max)).exists():
-            raise ValidationError('An intern already has an assignment starting within these dates.')
+        conflict = assignments.filter(effective_on__range=(start, end or date.max)).last()
+        if conflict:
+            intern = next(person for person in interns if person.pk == intern_id)
+            raise ValidationError(
+                '%(name)s already has an assignment starting on %(date)s. Change the dates or remove this intern.',
+                params={'name': intern.get_full_name() or intern.username, 'date': conflict.effective_on.strftime('%b %d, %Y')},
+            )
         current = assignments.filter(effective_on__lt=start).first()
         if current and assignment_end(current) >= start and (previous is None or current.rotation_id != previous.pk):
             raise ValidationError('An intern already has a rotation covering this date. Edit that rotation to schedule a new version.')
@@ -318,8 +333,19 @@ def configure(request, pk=None):
         initial = {'name': previous.name, 'weeks': previous.weeks, 'starts_on': next_monday,
                    'interns': previous.rotationassignment_set.filter(intern__in=interns).values_list('intern_id', flat=True).distinct()}
         pattern_initial = list(previous.days.order_by('week', 'weekday').values('week', 'weekday', 'availability', 'starts_at', 'split_at', 'ends_at'))
-    if not pattern_initial:
-        pattern_initial = [{'week': 1, 'weekday': day} for day in range(7)]
+        if previous.weeks == 1 and previous.ends_on == previous.starts_on + timedelta(days=6):
+            initial['repetition'] = 'once'
+    saved = {(row['week'], row['weekday']): row for row in pattern_initial}
+    pattern_initial = []
+    for week in range(1, (previous.weeks if previous else 1) + 1):
+        for day in range(7):
+            row = saved.get((week, day), {'week': week, 'weekday': day})
+            if not previous:
+                if day < 5:
+                    row.update(availability=Availability.MORNING, starts_at='06:00', ends_at='14:00')
+                else:
+                    row.update(availability=Availability.OFF)
+            pattern_initial.append(row)
     data = request.POST if request.method == 'POST' else None
     form = RotationConfigurationForm(data, interns=interns, initial=initial)
     patterns = PatternSet(data, prefix='days', initial=pattern_initial)
@@ -345,7 +371,8 @@ def configure(request, pk=None):
         if not form.errors:
             preview = sorted(selected.values(), key=lambda row: (row['week'], row['weekday']))
             payload = sorted((key, values) for key, values in data.lists()
-                             if key not in {'intent', 'confirmation', 'csrfmiddlewaretoken'})
+                             if key not in {'intent', 'confirmation', 'csrfmiddlewaretoken', 'exclusions'})
+            payload.append(('exclusions', [day.isoformat() for day in form.cleaned_data['exclusions']]))
             fingerprint = hashlib.sha256(json.dumps([pk, payload]).encode()).hexdigest()
             confirmation = signing.dumps(fingerprint, salt='schedule.rotation')
             if data.get('intent') == 'save':
@@ -394,6 +421,44 @@ def configure(request, pk=None):
 def rotation_detail(request, pk):
     rotation = get_object_or_404(Rotation, pk=pk)
     return render(request, 'scheduling/rotation_detail.html', {'rotation': rotation, 'today': timezone.localdate()})
+
+
+@portal_admin_required
+@require_POST
+@transaction.atomic
+def delete_rotation(request, pk):
+    rotation = get_object_or_404(Rotation.objects.select_for_update(), pk=pk)
+    assignments = rotation.rotationassignment_set.all()
+    if request.POST.get('confirm') == str(pk):
+        audit(request.user, AuditEvent.Action.DELETE, 'Deleted rotation', rotation,
+              previous={'name': rotation.name, 'starts_on': rotation.starts_on.isoformat(),
+                        'assignments': assignments.count()})
+        # Keep subsequent versions linked to the nearest surviving predecessor.
+        Rotation.objects.filter(previous_version=rotation).update(previous_version=rotation.previous_version_id)
+        assignments.delete()
+        rotation.delete()
+        messages.success(request, 'Rotation deleted.')
+    return redirect(f"{reverse('scheduling:home')}?tab=rotations")
+
+
+@portal_admin_required
+@require_POST
+@transaction.atomic
+def stop_repetition(request, pk):
+    rotation = get_object_or_404(Rotation.objects.select_for_update(), pk=pk)
+    last_day = rotation.repetition_stop_date
+    if not last_day or request.POST.get('last_day') != last_day.isoformat():
+        messages.info(request, 'The schedule has changed. Review the current end date.')
+    else:
+        rotation.ends_on = last_day
+        rotation.save(update_fields=('ends_on',))
+        audit(request.user, AuditEvent.Action.UPDATE, 'Removed schedule repetition', rotation,
+              new={'ends_on': last_day.isoformat()})
+        notify(users=User.objects.filter(schedule_rotations__rotation=rotation, is_active=True).distinct(),
+               title='Schedule repetition removed', message=f'{rotation.name} ends on {last_day:%b %d, %Y}.',
+               source='Schedule', target_url=reverse('scheduling:home'))
+        messages.success(request, f'Schedule repetition removed. Last day is {last_day:%b %d, %Y}.')
+    return redirect('scheduling:rotation_detail', pk=pk)
 
 
 @portal_admin_required

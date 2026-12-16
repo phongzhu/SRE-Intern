@@ -6,6 +6,8 @@ jobs:
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      PORTAL_PORT: "18080"
     steps:
       - uses: actions/checkout@v4
       - name: Generate local-only configuration
@@ -25,9 +27,9 @@ jobs:
           docker compose run --rm app python manage.py migrate --noinput
           docker compose run --rm app python manage.py collectstatic --clear --noinput
           docker compose up -d --wait app nginx
-          curl --fail http://localhost:8080/health/
-          curl --fail http://localhost:8080/accounts/login/
-          curl --fail http://localhost:8080/static/css/app.css -o /dev/null
+          curl --fail "http://127.0.0.1:$PORTAL_PORT/health/"
+          curl --fail "http://127.0.0.1:$PORTAL_PORT/accounts/login/"
+          curl --fail "http://127.0.0.1:$PORTAL_PORT/static/css/app.css" -o /dev/null
       - name: Clean up
         if: always()
         run: docker compose down

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% load static %}
-{% block scripts %}<script src="{% static 'js/resource-preview.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/resource-audience.js' %}?v=mentor-sharing" defer></script><script src="{% static 'js/resource-preview.js' %}" defer></script>{% endblock %}
 {% block title %}{{ resource.title }} | SRE Intern Portal{% endblock %}
 {% block body_class %} resource-workspace{% endblock %}
 {% block content %}
-<section class="reporting-page reporting-detail-page resource-detail-page">
+<section class="reporting-page reporting-detail-page resource-detail-page" data-library-role="{% if is_portal_admin %}admin{% elif mentor_only %}mentor{% else %}intern{% endif %}" {% if resource.mentor_id %}data-mentor-resource{% endif %} data-library-item="{{ resource.pk }}" data-library-title="{{ resource.title }}" data-library-home="{% url 'resources:home' %}">
     <article class="panel report-content-card resource-detail">
         <header class="reporting-heading resource-detail-heading">
             <div>
                 <div class="resource-tags">
                     <span class="report-status">{{ resource.resource_type|default:resource.get_kind_display }}</span>
-                    {% if is_portal_admin %}{% include "resources/status.html" %}{% endif %}
+                    {% if can_edit_resource %}{% include "resources/status.html" %}{% endif %}
                 </div>
                 <div class="resource-detail-field">
                     <span class="resource-detail-label">
@@ -38,7 +38,7 @@
                 <a class="button" href="{{ resource.link }}" target="_blank" rel="noopener noreferrer">Open website ↗</a>
                 <button type="button" class="button button-quiet" data-resource-website data-url="{{ resource.link }}">Preview website</button>
             {% endif %}
-            {% if is_portal_admin %}
+            {% if can_edit_resource %}
                 <a class="button button-quiet" href="{% url 'resources:edit' resource.pk %}">Edit resource</a>
             {% endif %}
         </nav>

@@ -1,0 +1,18 @@
+{% for intern in selected_interns %}
+    <section>
+        <h3>{{ intern.get_full_name|default:intern.username }} <span class="report-status">{{ intern.open_tasks|length }}</span></h3>
+        <ul>
+            {% for task in intern.open_tasks %}
+                <li>
+                    <a href="{% url 'tasks:detail' task.pk %}" target="_blank" rel="noopener">{{ task.title }}</a>
+                    <p>{{ task.get_status_display }} · {{ task.get_priority_display }} priority</p>
+                    <p>{% if task.due_date %}Due {{ task.due_date|date:"M j, Y" }}{% else %}Work date {{ task.work_date|date:"M j, Y" }}{% endif %}</p>
+                </li>
+            {% empty %}
+                <li>No open tasks.</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% empty %}
+    <p>Select an intern to see their pending and in-progress tasks.</p>
+{% endfor %}

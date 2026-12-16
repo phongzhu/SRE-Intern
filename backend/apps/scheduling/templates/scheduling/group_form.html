@@ -3,11 +3,24 @@
 {% block body_class %} schedule-workspace{% endblock %}
 {% block content %}
 <section class="reporting-page reporting-form-page">
-    <header class="reporting-heading"><h1>{% if group %}Edit schedule group{% else %}Create schedule group{% endif %}</h1></header>
-    <form method="post" class="panel report-form-card">
+    <form method="post" class="panel report-form-card schedule-group-editor">
         {% csrf_token %}{{ form.non_field_errors }}
-        {% include "reporting/partials/form_fields.html" %}
-        <p class="report-threshold-note">Group changes apply to future rotation assignments.</p>
+        <header><h1>{% if group %}Edit group{% else %}Create group{% endif %}</h1>
+            <p>Group changes apply to future rotation assignments.</p>
+        </header>
+        <div class="report-field">
+            <label for="{{ form.name.id_for_label }}">Group name</label>
+            {{ form.name }}{{ form.name.errors }}
+        </div>
+        <fieldset class="rotation-interns">
+            <legend>Interns</legend>
+            <div class="assignment-options">
+                {% for option in form.interns %}
+                    <label>{{ option.tag }}<span>{{ option.choice_label }}</span></label>
+                {% empty %}<p>No interns available.</p>{% endfor %}
+            </div>
+            {{ form.interns.errors }}
+        </fieldset>
         <div class="report-form-actions"><a class="button button-quiet" href="{% url 'scheduling:home' %}?tab=rotations">Cancel</a><button class="button">Save group</button></div>
     </form>
 </section>

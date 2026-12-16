@@ -3,16 +3,17 @@
     if (!form) return;
     const results = form.querySelector('[data-task-availability-results]');
     const date = form.elements.namedItem('work_date');
-    const interns = form.elements.namedItem('interns');
+    const interns = form.querySelector('.assignment-interns');
     let pending;
 
     async function refresh() {
         pending?.abort();
         const params = new URLSearchParams({work_date: date.value});
-        for (const option of interns.selectedOptions) params.append('intern', option.value);
+        const selected = interns.querySelectorAll('input:checked');
+        for (const option of selected) params.append('intern', option.value);
         results.hidden = true;
         results.replaceChildren();
-        if (!date.value || !interns.selectedOptions.length) return;
+        if (!date.value || !selected.length) return;
 
         pending = new AbortController();
         try {

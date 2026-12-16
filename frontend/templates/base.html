@@ -5,11 +5,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}SRE Intern Portal{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261214-calendar-first">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261216-resource-selection">
     <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
     <script src="{% static 'js/pose-set-controller.js' %}?v=20261209-vector-articulation-10" defer></script>
     <script src="{% static 'js/portal-dialogs.js' %}?v=20261209-pose-dialogs" defer></script>
-    <script src="{% static 'js/portal-companion.js' %}?v=20261209-smooth-pose-motion-6" defer></script>
+    <script src="{% static 'js/portal-companion.js' %}?v=20261216-reports" defer></script>
     <script src="{% static 'js/field-icons.js' %}" defer></script>
     {% block scripts %}{% endblock %}
 </head>
@@ -71,7 +71,7 @@
         </div>
         <nav class="sidebar-nav" id="primary-navigation" aria-label="Main navigation">
             <span class="sidebar-highlight" aria-hidden="true"></span>
-            <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard' %}" aria-label="Home" title="Home" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' and request.GET.view != 'freedom-wall' %}is-active{% endif %}" href="{% url 'dashboard' %}" aria-label="Home" title="Home" {% if request.resolver_match.url_name == 'dashboard' and request.GET.view != 'freedom-wall' %}aria-current="page"{% endif %}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v9.5a1 1 0 0 1-1 1h-5.2v-6.2h-4.6v6.2H4.5a1 1 0 0 1-1-1z"/><path d="M8.5 20.5v-6.2h7v6.2"/></svg><span class="sidebar-label">Home</span><span class="sidebar-tooltip" aria-hidden="true">Home</span>
             </a>
             {% if is_portal_admin %}{% firstof "Resource Management" as resources_label %}{% else %}{% firstof "Resources" as resources_label %}{% endif %}
@@ -88,14 +88,17 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h2m4 0h2"/></svg><span class="sidebar-label">Intern Schedule</span><span class="sidebar-tooltip" aria-hidden="true">Intern Schedule</span>
             </a>
             {% endif %}
-            <a class="sidebar-link {% if request.resolver_match.namespace == 'reporting' %}is-active{% endif %}" href="{% url 'reporting:home' %}" aria-label="Observations and reports" title="Observations and reports" {% if request.resolver_match.namespace == 'reporting' %}aria-current="page"{% endif %}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9l5 5v11H5z"/><path d="M14 4v5h5M8 16l2.5-2.5 2 1.5 3.5-4"/></svg><span class="sidebar-label">Reports</span><span class="sidebar-tooltip" aria-hidden="true">Observations and reports</span>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'reporting' %}is-active{% endif %}" href="{% url 'reporting:home' %}" aria-label="Reports" title="Reports" {% if request.resolver_match.namespace == 'reporting' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9l5 5v11H5z"/><path d="M14 4v5h5M8 16l2.5-2.5 2 1.5 3.5-4"/></svg><span class="sidebar-label">Reports</span><span class="sidebar-tooltip" aria-hidden="true">Reports</span>
             </a>
-            {% if not mentor_only %}
+            {% if is_portal_admin or can_access_tasks and not mentor_only %}
             <a class="sidebar-link {% if request.resolver_match.namespace == 'sandbox' %}is-active{% endif %}" href="{% url 'sandbox:home' %}" aria-label="Sandbox" title="Sandbox" {% if request.resolver_match.namespace == 'sandbox' %}aria-current="page"{% endif %}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h6l2 2h8v8H4z"/><path d="M4 8.5v-2h6l2 2M8 15h2l1.2 1.5h2.4L15 15h2"/></svg><span class="sidebar-label">Sandbox</span><span class="sidebar-tooltip" aria-hidden="true">Sandbox</span>
             </a>
             {% endif %}
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' and request.GET.view == 'freedom-wall' %}is-active{% endif %}" href="{% url 'dashboard' %}?view=freedom-wall" aria-label="Freedom Wall" title="Freedom Wall" {% if request.resolver_match.url_name == 'dashboard' and request.GET.view == 'freedom-wall' %}aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5"/></svg><span class="sidebar-label">Freedom Wall</span><span class="sidebar-tooltip" aria-hidden="true">Freedom Wall</span>
+            </a>
             {% if is_portal_admin %}
             <span class="sidebar-divider" role="separator"></span>
             <a class="sidebar-link {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'home' %}is-active{% endif %}" href="{% url 'accounts:home' %}" aria-label="User management" title="User management" {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>
@@ -128,12 +131,23 @@
         {% portal_breadcrumbs as trail %}
         <nav aria-label="Breadcrumb">
             <ol class="breadcrumbs">
+                {% if request.resolver_match.namespace == 'reporting' %}
+                    <li><a href="{% url 'dashboard' %}">Workspace</a></li>
+                    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg><span aria-current="page">Reports</span></li>
+                {% elif request.resolver_match.namespace == 'sandbox' %}
+                    <li><a href="{% url 'dashboard' %}">Workspace</a></li>
+                    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg><span aria-current="page">Sandbox</span></li>
+                {% elif request.resolver_match.url_name == 'dashboard' and request.GET.view == 'freedom-wall' %}
+                    <li><a href="{% url 'dashboard' %}">Workspace</a></li>
+                    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg><span aria-current="page">Freedom Wall</span></li>
+                {% else %}
                 {% for label, url in trail %}
                     <li>
                         {% if not forloop.first %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>{% endif %}
                         {% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}
                     </li>
                 {% endfor %}
+                {% endif %}
             </ol>
         </nav>
         {% endif %}

@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ page_title }} | Resource Management{% endblock %}
 {% block body_class %} resource-workspace resource-editor-page{% endblock %}
-{% block scripts %}<script src="{% static 'js/resource-form.js' %}?v=20261209-resource-type-modal" defer></script><script src="{% static 'js/resource-preview.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/resource-audience.js' %}?v=mentor-sharing" defer></script><script src="{% static 'js/resource-form.js' %}?v=mentor-selection" defer></script><script src="{% static 'js/resource-preview.js' %}" defer></script>{% endblock %}
 {% block content %}
 <section class="reporting-page">
     <div class="resource-editor-layout">
@@ -29,11 +29,36 @@
                                     <option value="{{ type_option.name }}" data-content-kind="{{ type_option.content_kind }}" {% if type_option.name == form.resource_type.value %}selected{% endif %}>{{ type_option.name }}</option>
                                 {% endfor %}
                             </select>
-                            <button class="button button-quiet resource-type-add-button" type="button" data-open-type-dialog>+ Add type</button>
+                            {% if is_portal_admin %}<button class="button button-quiet resource-type-add-button" type="button" data-open-type-dialog>+ Add type</button>{% endif %}
                         </div>
-                        <span class="helptext" id="{{ form.resource_type.auto_id }}_helptext">{{ form.resource_type.help_text }}</span>
+                        <span class="helptext" id="{{ form.resource_type.auto_id }}_helptext">{% if is_portal_admin %}{{ form.resource_type.help_text }}{% else %}Select a resource type.{% endif %}</span>
                         {{ form.resource_type.errors }}
-                        <a class="report-back" href="{% url 'resources:manage_types' %}">Manage resource types</a>
+                        {% if is_portal_admin %}<a class="report-back" href="{% url 'resources:manage_types' %}">Manage resource types</a>{% endif %}
+                    </div>
+                    <div class="report-field">
+                        {% if resource.mentor_id %}
+                        <label for="{{ form.audience.id_for_label }}">Who can view</label>
+                        {{ form.audience }}{{ form.audience.errors }}
+                        <span class="helptext">Admins always have access. Only the mentor and admins can see drafts.</span>
+                        <fieldset id="mentor-interns">
+                            <legend>Assigned interns</legend>
+                            {% for option in form.selected_interns %}
+                                <label>{{ option.tag }} <span>{{ option.choice_label }}</span></label>
+                            {% empty %}
+                                <span class="helptext">No active interns are assigned to this mentor.</span>
+                            {% endfor %}
+                        </fieldset>
+                        {{ form.selected_interns.errors }}
+                        {% else %}
+                        <label for="resource-audience">Who can view</label>
+                        <select id="resource-audience">
+                            <option value="everyone">Everyone</option>
+                            <option value="mentor">Mentors only</option>
+                            <option value="intern">Interns only</option>
+                            <option value="admin">Admins only</option>
+                        </select>
+                        <span class="helptext">Browser preview only. Admins always have access.</span>
+                        {% endif %}
                     </div>
                 </section>
                 <div class="resource-editor-content">
@@ -94,27 +119,6 @@
     </div>
 </section>
 
-<dialog class="resource-type-dialog" data-resource-type-dialog aria-labelledby="resource-type-dialog-title">
-    <form method="dialog" data-resource-type-form data-create-type-url="{% url 'resources:create_type' %}">
-        <header class="resource-type-dialog-header">
-            <div><h2 id="resource-type-dialog-title">Add a type</h2></div>
-            <button class="resource-type-dialog-close" type="button" data-close-type-dialog aria-label="Close dialog">&times;</button>
-        </header>
-        <label for="new-resource-type-name">Type name</label>
-        <input id="new-resource-type-name" name="name" type="text" maxlength="60" placeholder="e.g. Video, Course, Template" required>
-        <p class="helptext">Choose how resources of this type will be shared.</p>
-        <label for="new-resource-type-content">Resource content</label>
-        <select id="new-resource-type-content" name="content_kind" required>
-            <option value="guide">Text instructions</option>
-            <option value="document">Uploaded file</option>
-            <option value="link">Web address</option>
-        </select>
-        <p class="resource-type-dialog-error" data-type-dialog-error role="alert" hidden></p>
-        <div class="resource-type-dialog-actions">
-            <button class="button button-quiet" type="button" data-cancel-type-dialog>Cancel</button>
-            <button class="button" type="submit" data-save-type>Save type</button>
-        </div>
-    </form>
-</dialog>
+{% if is_portal_admin %}{% include "resources/type_dialog.html" %}{% endif %}
 {% include "resources/website_dialog.html" %}
 {% endblock %}

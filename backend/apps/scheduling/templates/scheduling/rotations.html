@@ -1,27 +1,41 @@
-<section class="panel reporting-table-card">
-    <header class="report-section-heading"><h2>Rotation configurations</h2><a href="{% url 'scheduling:create_group' %}">Create group</a></header>
-    <div class="reporting-table-scroll">
-        <table class="reporting-table">
-            <thead><tr><th scope="col">Rotation</th><th scope="col">Assignments</th><th scope="col">Effective dates</th><th scope="col">Cycle</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-            <tbody>{% for rotation in rotations %}
-                <tr><td>{{ rotation.name }}</td><td>{{ rotation.rotationassignment_set.all|length }} intern{{ rotation.rotationassignment_set.all|length|pluralize }}</td>
-                    <td>{{ rotation.starts_on|date:"M j, Y" }} – {{ rotation.ends_on|date:"M j, Y"|default:"Ongoing" }}</td>
-                    <td>{{ rotation.weeks }} week{{ rotation.weeks|pluralize }}</td>
-                    <td>{% if rotation.archived_on and rotation.archived_on <= today %}Archived{% elif rotation.archived_on %}Archives {{ rotation.archived_on|date:"M j" }}{% elif rotation.starts_on > today %}Upcoming{% elif rotation.ends_on and rotation.ends_on < today %}Ended{% else %}Active{% endif %}</td>
-                    <td><a href="{% url 'scheduling:rotation_detail' rotation.pk %}">View</a> · <a href="{% url 'scheduling:edit_rotation' rotation.pk %}">Edit</a>{% if not rotation.archived_on %} · <a href="{% url 'scheduling:rotation_detail' rotation.pk %}#archive-rotation">Archive</a>{% endif %}</td>
-                </tr>
-            {% empty %}<tr><td colspan="6" class="report-empty">No rotations have been configured.</td></tr>{% endfor %}</tbody>
-        </table>
-    </div>
-    {% if rotations.has_other_pages %}<nav class="report-pagination" aria-label="Rotation pages">
-        {% if rotations.has_previous %}<a href="{% querystring page=rotations.previous_page_number %}">Previous</a>{% endif %}
-        <span>Page {{ rotations.number }} of {{ rotations.paginator.num_pages }}</span>
-        {% if rotations.has_next %}<a href="{% querystring page=rotations.next_page_number %}">Next</a>{% endif %}
-    </nav>{% endif %}
-</section>
-{% if groups %}<section class="panel reporting-table-card">
-    <header class="report-section-heading"><h2>Schedule groups</h2></header>
-    <ul class="review-event-list">
-        {% for group in groups %}<li><a href="{% url 'scheduling:edit_group' group.pk %}">Edit {{ group.name }}</a></li>{% endfor %}
-    </ul>
-</section>{% endif %}
+<div class="rotation-board">
+    <section class="panel reporting-table-card">
+        <header class="report-section-heading"><h2>Rotation configurations</h2></header>
+        <div class="reporting-table-scroll">
+            <table class="reporting-table">
+                <thead><tr><th scope="col">Rotation</th><th scope="col">Assignments</th><th scope="col">Effective dates</th><th scope="col">Cycle</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                <tbody>{% for rotation in rotations %}
+                    <tr><td>{{ rotation.name }}</td><td>{{ rotation.rotationassignment_set.all|length }} intern{{ rotation.rotationassignment_set.all|length|pluralize }}</td>
+                        <td>{{ rotation.starts_on|date:"M j, Y" }} – {{ rotation.ends_on|date:"M j, Y"|default:"Ongoing" }}</td>
+                        <td>{{ rotation.weeks }} week{{ rotation.weeks|pluralize }}</td>
+                        <td>{% if rotation.archived_on and rotation.archived_on <= today %}Archived{% elif rotation.archived_on %}Archives {{ rotation.archived_on|date:"M j" }}{% elif rotation.starts_on > today %}Upcoming{% elif rotation.ends_on and rotation.ends_on < today %}Ended{% else %}Active{% endif %}</td>
+                        <td>
+                            <div class="rotation-row-actions">
+                                <a href="{% url 'scheduling:edit_rotation' rotation.pk %}" aria-label="Edit rotation {{ rotation.name }}" title="Edit rotation">{% include "scheduling/action_icon.html" with icon="edit" %}</a>
+                                {% if rotation.repetition_stop_date %}
+                                    <a href="{% url 'scheduling:rotation_detail' rotation.pk %}#stop-repetition" aria-label="Remove repetition for {{ rotation.name }}" title="Remove repetition">{% include "scheduling/action_icon.html" with icon="stop" %}</a>
+                                {% endif %}
+                                {% if not rotation.archived_on %}
+                                    <a href="{% url 'scheduling:rotation_detail' rotation.pk %}#archive-rotation" aria-label="Archive rotation {{ rotation.name }}" title="Archive rotation">{% include "scheduling/action_icon.html" with icon="archive" %}</a>
+                                {% endif %}
+                                {% include "scheduling/delete_trigger.html" %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}<tr><td colspan="6" class="report-empty">No rotations have been configured.</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+        {% if rotations.has_other_pages %}<nav class="report-pagination" aria-label="Rotation pages">
+            {% if rotations.has_previous %}<a href="{% querystring page=rotations.previous_page_number %}">Previous</a>{% endif %}
+            <span>Page {{ rotations.number }} of {{ rotations.paginator.num_pages }}</span>
+            {% if rotations.has_next %}<a href="{% querystring page=rotations.next_page_number %}">Next</a>{% endif %}
+        </nav>{% endif %}
+    </section>
+    <section class="panel reporting-table-card">
+        <header class="report-section-heading"><h2>Schedule groups</h2></header>
+        <ul class="review-event-list schedule-group-list">
+            {% for group in groups %}<li>{{ group.name }}<a class="schedule-group-edit" href="{% url 'scheduling:edit_group' group.pk %}" title="Edit group" aria-label="Edit group {{ group.name }}">{% include "scheduling/action_icon.html" with icon="edit" %}</a></li>{% empty %}<li>No schedule groups yet.</li>{% endfor %}
+        </ul>
+    </section>
+</div>
+{% for rotation in rotations %}{% include "scheduling/delete_rotation.html" %}{% endfor %}

@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django.conf import settings
 from django.db import models
 
@@ -59,3 +61,13 @@ class TaskActivity(models.Model):
 
     class Meta:
         ordering = ('-created_at', '-pk')
+
+
+def attachment_path(instance, filename):
+    return f'task-attachments/{uuid4().hex}'
+
+
+class TaskAttachment(models.Model):
+    activity = models.ForeignKey(TaskActivity, on_delete=models.CASCADE, related_name='attachments')
+    file = models.FileField(upload_to=attachment_path)
+    filename = models.CharField(max_length=255)

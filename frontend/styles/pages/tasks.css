@@ -1,6 +1,14 @@
 @layer components {
     .task-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
     .task-filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+    .task-row-actions { display:flex; align-items:center; gap:.4rem; }
+    .task-row-actions a {
+        display:grid; place-items:center; flex:none; width:2.25rem; height:2.25rem;
+        border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--heading);
+    }
+    .task-row-actions a:is(:hover,:focus-visible) { background:var(--accent-soft); border-color:var(--focus); }
+    .task-row-actions a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+    .task-row-actions svg { width:1.1rem; height:1.1rem; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
     .task-table-scroll { max-height: min(56dvh, 34rem); }
     .task-table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
     @media (max-width: 1100px) {
@@ -10,4 +18,177 @@
 
 @layer components {
     .task-workspace [data-task-availability-results][hidden] { display: none; }
+}
+
+@layer components {
+    [data-task-availability] { container-type: inline-size; }
+    .assignment-fields {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+    }
+    .task-form-page { container-type:inline-size; padding-bottom:8rem; }
+    @container (min-width:46.01rem) {
+        .task-form-page .assignment-fields:not(:has(.assignment-kind)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    }
+    .task-form-page .assignment-description { grid-column:1 / -1; }
+    .task-form-page .assignment-description textarea { min-height:8rem; resize:vertical; }
+    .task-form-page .report-form-actions { flex-wrap:wrap; }
+    .task-form-page .report-form-actions .button { padding:.55rem 1rem; font-size:.82rem; }
+    .task-form-page .button-quiet { border-color:var(--line); }
+    .task-form-page .errorlist { color:#a04431; font-size:.8rem; }
+    @container (max-width:46rem) {
+        .task-form-page .assignment-fields:not(:has(.assignment-kind)) { grid-template-columns:minmax(0,1fr); }
+    }
+    @media (max-width:1099px), (max-height:760px) {
+        body:has(.task-form-page) { position:relative; min-height:100dvh; }
+        body:has(.task-form-page) .mascot-companion { position:absolute; }
+    }
+    .assignment-title { grid-column: 1 / -1; }
+    .assignment-description, .assignment-interns { grid-column: span 2; }
+    .assignment-fields .report-field { grid-template-columns: minmax(0, 1fr); }
+    .assignment-fields .report-field :is(input, textarea, select) { min-width: 0; font-weight: 400; font-size: .875rem; }
+    .assignment-interns { min-width: 0; }
+    .assignment-interns legend { margin-bottom: .28rem; color: var(--heading); font-size: .9rem; font-weight: 650; }
+    .assignment-options {
+        height: 8rem;
+        overflow-y: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+    }
+    .assignment-options label, .assignment-options p {
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        padding: .6rem .75rem;
+        font-size: .85rem;
+        overflow-wrap: anywhere;
+    }
+    .assignment-options label { cursor: pointer; }
+    .assignment-options label + label { border-top: 1px solid var(--line); }
+    .assignment-options label:is(:hover, :has(:checked)) { background: var(--accent-soft); }
+    .assignment-options input[type=checkbox] { flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--accent); }
+    .assignment-interns .errorlist { color: #a04431; font-size: .8rem; }
+    [data-task-availability] .report-form-actions { flex-wrap: wrap; }
+    [data-task-availability] .button[value=preview] { border: 1px solid var(--line); }
+    @container (max-width: 46rem) {
+        .assignment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @container (max-width: 31rem) {
+        .assignment-fields { grid-template-columns: minmax(0, 1fr); }
+        .assignment-description, .assignment-interns { grid-column: auto; }
+        [data-task-availability] .report-form-actions .button { width: 100%; }
+    }
+}
+
+@layer components {
+    .assignment-page {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        max-width: 88rem;
+    }
+    .assignment-page .report-form-card, .assignment-workload {
+        display: grid;
+        height: 37rem;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .assignment-page .report-form-card { grid-template-rows: minmax(0, 1fr) auto; }
+    .assignment-body, .assignment-workload > div {
+        overflow-y: auto;
+        padding-inline: .25rem;
+        margin-inline: -.25rem;
+    }
+    .assignment-body {
+        display: grid;
+        align-content: start;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+    .assignment-page .assignment-options label { flex-direction: row; justify-content: flex-start; }
+    .assignment-page .assignment-description textarea { min-height: 8rem; }
+    .assignment-workload {
+        grid-template-rows: auto minmax(0, 1fr);
+        padding: clamp(1rem, 2vw, 1.4rem);
+        border-radius: 12px;
+        overflow-wrap: anywhere;
+        font-size: .875rem;
+    }
+    .assignment-workload h3 {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+        color: var(--heading);
+        font-weight: 650;
+    }
+    .assignment-workload section + section { margin-top: 1rem; }
+    .assignment-workload li { border-top: 1px solid var(--line); padding: .7rem 0; }
+    .assignment-workload ul { margin-top: .6rem; }
+    .assignment-workload a { color: var(--accent-strong); font-weight: 650; }
+    .assignment-workload a:hover { text-decoration: underline; }
+    .assignment-workload p { margin: .25rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
+    @media (min-width: 1150px) {
+        .assignment-page { grid-template-columns: minmax(0, 2.3fr) minmax(17rem, 1fr); }
+    }
+}
+
+@layer components {
+    .task-detail-page { container-type:inline-size; grid-template-columns:minmax(0,1fr); padding-bottom:8rem; }
+    .task-detail-main { display:grid; min-width:0; gap:1rem; align-content:start; }
+    .task-detail-page .report-content-card { align-content:start; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+    .task-detail-heading { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; }
+    .task-detail-heading h1 { margin:0; font-size:1.25rem; }
+    .task-detail-heading .button { margin-left:auto; border-color:var(--line); }
+    .task-detail-heading .report-status { background:var(--accent-soft); color:var(--heading); padding:.22rem .7rem; }
+    .task-detail-heading [data-status=completed] { background:#e6f6ee; color:#176044; }
+    .task-detail-page .report-detail-facts { border:0; border-top:1px solid var(--line); padding:1rem 0 0; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .task-detail-page .report-detail-facts dt, .task-history .review-event-list span { font-size:.75rem; }
+    .task-detail-page .report-detail-facts dd, .task-detail-page .report-prose p, .task-history .review-event-list :is(strong,p) { font-size:.84rem; }
+    .task-detail-page .report-review-form { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+    .task-detail-page .task-field-status, .task-detail-page .task-field-remarks:first-of-type, .task-detail-page .report-form-actions, .task-detail-page .report-review-form > .errorlist { grid-column:1/-1; }
+    .task-detail-page .report-field :is(select,textarea) { min-width:0; font-size:.875rem; font-weight:400; }
+    .task-detail-page .report-field textarea { min-height:6rem; }
+    .task-detail-page .button { padding:.55rem 1rem; font-size:.82rem; }
+    .task-detail-page #task-update { scroll-margin-top:6rem; }
+    .task-history { align-self:start; }
+    .task-history .review-event-list { gap:0; padding-left:.4rem; }
+    .task-history .review-event-list li { position:relative; padding:0 0 1.1rem 1rem; border:0; border-left:1px solid var(--line); border-radius:0; }
+    .task-history .review-event-list li:last-child { padding-bottom:0; border-color:transparent; }
+    .task-history .review-event-list li::before { content:""; position:absolute; left:-.3rem; top:.38rem; width:.55rem; height:.55rem; border-radius:50%; background:var(--brand-secondary); }
+    @media (max-width:1099px) {
+        body:has(.task-detail-page) { position:relative; min-height:100dvh; }
+        body:has(.task-detail-page) .mascot-companion { position:absolute; }
+    }
+    @media (min-width:1100px) {
+        .task-detail-page { grid-template-columns:minmax(0,2.2fr) minmax(17rem,1fr); }
+    }
+    @container (max-width:52rem) {
+        .task-detail-page .report-review-form { grid-template-columns:minmax(0,1fr); }
+        .task-detail-page .report-field textarea { min-height:4.5rem; }
+        .task-detail-page .report-form-actions { justify-content:flex-start; }
+    }
+    @container (max-width:37rem) {
+        .task-detail-page .report-detail-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .task-detail-page .report-detail-facts div:nth-child(3) { grid-column:1/-1; }
+    }
+}
+
+@layer components {
+    .task-field-attachments { grid-column:1/-1; }
+    .task-field-attachments input[type=file] { min-width:0; padding:.4rem; font-weight:400; }
+    .task-field-attachments input::file-selector-button {
+        padding:.4rem .75rem; margin-right:.7rem; border-radius:6px; background:var(--accent-soft);
+        color:var(--heading); font-weight:650; cursor:pointer;
+    }
+    #task-files > div, .task-file-link {
+        display:flex; align-items:center; gap:.55rem; padding:.4rem .6rem; margin-top:.3rem;
+        font-size:.79rem; border:1px solid var(--line); border-radius:7px; overflow-wrap:anywhere;
+    }
+    #task-files button { margin-left:auto; color:var(--heading); text-decoration:underline; cursor:pointer; }
+    #task-files strong { color:#ac3232; }
+    .task-file-link { font-weight:650; }
+    .task-file-link:hover { background:var(--accent-soft); }
+    .task-file-link svg { flex:none; width:1rem; height:1rem; stroke:currentColor; stroke-width:1.8; fill:none; }
 }

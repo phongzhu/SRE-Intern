@@ -1,16 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Resources | SRE Intern Portal{% endblock %}
 {% block body_class %} resource-workspace{% endblock %}
+{% load static %}
+{% block scripts %}<script src="{% static 'js/resource-audience.js' %}?v=mentor-sharing" defer></script>{% endblock %}
 {% block content %}
-<section class="reporting-page" aria-labelledby="resource-library-title">
+<section class="reporting-page" aria-labelledby="resource-library-title" data-library-role="{% if is_portal_admin %}admin{% elif can_add_resources %}mentor{% else %}intern{% endif %}">
     <div class="panel reporting-table-card">
         <header class="report-section-heading resource-library-heading">
             <div>
                 <h1 id="resource-library-title">Resource library</h1>
                 <p>{{ resources.paginator.count }} resource{{ resources.paginator.count|pluralize }}{% if query or kind_filter or status_filter %} found{% endif %}</p>
             </div>
-            {% if is_portal_admin %}<div class="report-heading-actions">
-                <a class="button button-quiet" href="{% url 'resources:manage_types' %}">Manage types</a>
+            {% if can_add_resources %}<div class="report-heading-actions">
+                {% if is_portal_admin %}<a class="button button-quiet" href="{% url 'resources:manage_types' %}">Manage types</a>{% endif %}
                 <a class="button resource-add-button" href="{% url 'resources:create' %}">Add a resource</a>
             </div>{% endif %}
         </header>
@@ -21,24 +23,27 @@
                     <tr>
                         <th scope="col">Resource</th>
                         <th scope="col">Type</th>
-                        {% if is_portal_admin %}<th scope="col">Status</th>{% endif %}
+                        {% if can_add_resources %}<th scope="col">Status</th>{% endif %}
                         <th scope="col">Updated</th>
                         <th scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for resource in resources %}
-                        <tr>
+                        <tr {% if resource.mentor_id %}data-mentor-resource{% endif %} data-library-item="{{ resource.pk }}" data-library-title="{{ resource.title }}">
                             <td>
                                 {% if resource.kind == 'link' %}
                                     <a class="resource-title-link" href="{{ resource.link }}" target="_blank" rel="noopener noreferrer">{{ resource.title }} <span class="visually-hidden">(opens in a new tab)</span></a>
                                 {% else %}
                                     <a class="resource-title-link" href="{% url 'resources:detail' resource.pk %}">{{ resource.title }}</a>
                                 {% endif %}
+                                {% if resource.mentor_id %}
+                                    <small>Mentor · {{ resource.mentor.get_full_name|default:resource.mentor.username }}{% if can_add_resources %} · {{ resource.get_audience_display }}{% endif %}</small>
+                                {% endif %}
                                 {% if resource.description %}<small>{{ resource.description }}</small>{% endif %}
                             </td>
                             <td><span class="report-status">{{ resource.resource_type|default:resource.get_kind_display }}</span></td>
-                            {% if is_portal_admin %}<td>{% include "resources/status.html" %}</td>{% endif %}
+                            {% if can_add_resources %}<td>{% include "resources/status.html" %}</td>{% endif %}
                             <td><time datetime="{{ resource.updated_at|date:'c' }}">{{ resource.updated_at|date:"M j, Y" }}</time></td>
                             <td>
                                 <div class="resource-row-actions">
@@ -47,12 +52,12 @@
                                     {% else %}
                                         <a href="{% url 'resources:detail' resource.pk %}" aria-label="View {{ resource.title }}">View</a>
                                     {% endif %}
-                                    {% if is_portal_admin %}<a href="{% url 'resources:edit' resource.pk %}" aria-label="Edit {{ resource.title }}">Edit</a>{% endif %}
+                                    {% if is_portal_admin or resource.mentor_id == user.pk %}<a href="{% url 'resources:edit' resource.pk %}" aria-label="Edit {{ resource.title }}">Edit</a>{% endif %}
                                 </div>
                             </td>
                         </tr>
                     {% empty %}
-                        <tr><td class="report-empty" colspan="{% if is_portal_admin %}5{% else %}4{% endif %}">
+                        <tr><td class="report-empty" colspan="{% if can_add_resources %}5{% else %}4{% endif %}">
                             {% if query or kind_filter or status_filter %}
                                 No resources match these filters.
                             {% elif is_portal_admin %}

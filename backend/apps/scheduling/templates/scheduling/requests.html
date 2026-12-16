@@ -1,8 +1,8 @@
 <section class="panel reporting-table-card">
     <header class="report-section-heading"><h2>{{ heading }}</h2></header>
-    {% if role != 'intern' and heading == 'Pending requests' %}
+    {% if role != 'intern' %}
         <form method="get" class="report-filters">
-            <input type="hidden" name="tab" value="requests">
+            <input type="hidden" name="tab" value="{{ active_tab }}">
             <label>Intern<select name="intern"><option value="">All interns</option>{% for intern in interns %}<option value="{{ intern.pk }}" {% if request.GET.intern == intern.pk|stringformat:"s" %}selected{% endif %}>{{ intern.get_full_name|default:intern.username }}</option>{% endfor %}</select></label>
             <label>Requested date<input type="date" name="date" value="{{ request.GET.date }}"></label>
             <button class="button button-quiet">Apply filters</button>

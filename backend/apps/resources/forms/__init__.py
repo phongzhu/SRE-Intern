@@ -1,11 +1,25 @@
 from django import forms
 
+from apps.notifications.services.notifications import active_interns
+
 from ..models import DOCUMENT_EXTENSIONS, MAX_DOCUMENT_SIZE, Resource, ResourceType
 
 
 class ResourceForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.mentor_id:
+            interns = self.fields['selected_interns']
+            interns.queryset = active_interns().filter(
+                mentor_id=self.instance.mentor_id,
+            ).order_by('first_name', 'last_name', 'username')
+            interns.label_from_instance = lambda user: user.get_full_name() or user.username
+            if self.is_bound and 'audience' not in self.data:
+                self.data = self.data.copy()
+                self.data['audience'] = self.instance.audience
+        else:
+            self.fields.pop('audience')
+            self.fields.pop('selected_interns')
         self._selected_type = None
         self.fields['resource_type'].required = False
         self.fields['resource_type'].choices = [('', 'Select a type')] + [
@@ -15,7 +29,7 @@ class ResourceForm(forms.ModelForm):
 
     class Meta:
         model = Resource
-        fields = ('title', 'description', 'resource_type', 'guide', 'document', 'link', 'is_published')
+        fields = ('title', 'description', 'resource_type', 'guide', 'document', 'link', 'is_published', 'audience', 'selected_interns')
         labels = {
             'resource_type': 'Type',
             'guide': 'Guide text',
@@ -23,6 +37,7 @@ class ResourceForm(forms.ModelForm):
             'is_published': 'Publish to the intern library',
         }
         widgets = {
+            'selected_interns': forms.CheckboxSelectMultiple(),
             'is_published': forms.CheckboxInput(attrs={'role': 'switch'}),
             'resource_type': forms.Select(attrs={'required': True, 'data-resource-type': ''}),
             'guide': forms.Textarea(attrs={'rows': 9}),
@@ -84,6 +99,11 @@ class ResourceForm(forms.ModelForm):
                     'link': 'Enter a web address.',
                 }
                 self.add_error(selected_field, messages[selected_field])
+        if cleaned_data.get('audience') == Resource.Audience.ALL:
+            cleaned_data['selected_interns'] = []
+        elif cleaned_data.get('audience') == Resource.Audience.SELECTED:
+            if 'selected_interns' in cleaned_data and not cleaned_data['selected_interns']:
+                self.add_error('selected_interns', 'Select at least one assigned intern.')
         return cleaned_data
 
     def save(self, commit=True):

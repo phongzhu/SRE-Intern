@@ -10,7 +10,7 @@
             {% endfor %}
         </select>
     </label>
-    {% if is_portal_admin %}
+    {% if can_add_resources %}
         <label for="resource-status">Status
             <select id="resource-status" name="status">
                 <option value="">All statuses</option>

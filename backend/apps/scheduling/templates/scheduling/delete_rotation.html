@@ -1,0 +1,22 @@
+<dialog id="delete-rotation-{{ rotation.pk }}" class="portal-dialog rotation-delete-confirm" aria-labelledby="delete-title-{{ rotation.pk }}" aria-describedby="delete-warning-{{ rotation.pk }}">
+    <form method="post" action="{% url 'scheduling:delete_rotation' rotation.pk %}">
+        {% csrf_token %}
+        <header>
+            <h2 id="delete-title-{{ rotation.pk }}">Delete “{{ rotation.name }}”?</h2>
+            <p>{{ rotation.starts_on|date:"M j, Y" }} – {{ rotation.ends_on|date:"M j, Y"|default:"Ongoing" }}</p>
+        </header>
+        {% with assignments=rotation.rotationassignment_set.all %}
+            {% if assignments %}
+                <div class="rotation-members">
+                    <strong>{{ assignments|length }} assigned intern{{ assignments|length|pluralize }}</strong>
+                    <ul>{% for assignment in assignments %}<li>{{ assignment.intern.get_full_name|default:assignment.intern.username }}</li>{% endfor %}</ul>
+                </div>
+            {% endif %}
+        {% endwith %}
+        <p id="delete-warning-{{ rotation.pk }}">This permanently deletes the rotation, its pattern, holidays and assignments. Past schedules may change and earlier assignments may become active again.</p>
+        <div class="report-form-actions">
+            <button type="button" class="button button-quiet" data-dismiss-rotation autofocus>Cancel</button>
+            <button class="button" name="confirm" value="{{ rotation.pk }}">Delete rotation</button>
+        </div>
+    </form>
+</dialog>

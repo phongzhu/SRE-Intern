@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Manage resource types | SRE Intern Portal{% endblock %}
+{% load static %}
+{% block scripts %}<script src="{% static 'js/resource-form.js' %}?v=20261216-type-modal" defer></script>{% endblock %}
 {% block content %}
 <section class="reporting-page" aria-label="Manage resource types">
     <section class="panel reporting-table-card">
-        <header class="report-section-heading"><h2>Resource types</h2></header>
+        <header class="report-section-heading resource-library-heading">
+            <h2>Resource types</h2>
+            <button type="button" class="button resource-add-button" data-open-type-dialog aria-haspopup="dialog">+ Add type</button>
+        </header>
         <div class="reporting-table-scroll">
             <table class="reporting-table">
                 <thead><tr><th scope="col">Type</th><th scope="col">Content</th><th scope="col">Actions</th></tr></thead>
@@ -19,4 +24,5 @@
         </div>
     </section>
 </section>
+{% include "resources/type_dialog.html" %}
 {% endblock %}

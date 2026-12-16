@@ -1,4 +1,7 @@
+from tempfile import TemporaryDirectory
+
 from django.contrib.auth.models import Group
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -29,6 +32,33 @@ class TaskAccessTests(TestCase):
             'interns': [intern.pk], 'confirm_unscheduled': 'on', 'title': 'Review logs', 'kind': 'regular',
             'priority': 'normal', 'work_date': timezone.localdate().isoformat(),
         }
+
+    def test_progress_attachments_are_private_and_validated_together(self):
+        task = Task.objects.create(title='Checks', intern=self.intern, work_date=timezone.localdate())
+        update = reverse('tasks:update_status', args=[task.pk])
+        self.client.force_login(self.intern)
+        with TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
+            for invalid in [SimpleUploadedFile('test.exe', b'bad'), SimpleUploadedFile('large.pdf', b'x' * (9 * 1024 * 1024))]:
+                response = self.client.post(update, {'status': task.status, 'attachments': [
+                    SimpleUploadedFile('notes.txt', b'notes'), invalid,
+                ]})
+                self.assertIn('attachments', response.context['form'].errors)
+                self.assertFalse(task.activity.exists())
+            response = self.client.post(update, {'status': task.status, 'attachments': [
+                SimpleUploadedFile('notes.txt', b'notes'), SimpleUploadedFile('photo.jpg', b'photo'),
+            ]}, follow=True)
+            self.assertContains(response, 'notes.txt')
+            self.assertContains(response, 'photo.jpg')
+            attachments = task.activity.get().attachments
+            self.assertEqual(attachments.count(), 2)
+            url = reverse('tasks:attachment', args=[attachments.get(filename='notes.txt').pk])
+            for viewer in (self.intern, self.mentor, self.admin):
+                self.client.force_login(viewer)
+                download = self.client.get(url)
+                self.assertEqual(b''.join(download.streaming_content), b'notes')
+                self.assertIn('attachment', download['Content-Disposition'])
+            self.client.force_login(self.other)
+            self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_admin_assigns_to_any_intern(self):
         self.client.force_login(self.admin)
@@ -102,3 +132,23 @@ class TaskAccessTests(TestCase):
         self.assertTrue(pdf.content.startswith(b'%PDF-'))
         self.client.force_login(self.other)
         self.assertEqual(self.client.get(reverse('reporting:daily_detail', args=(after.pk,))).status_code, 404)
+
+    def test_workload_shows_only_selected_visible_open_tasks(self):
+        url = reverse('tasks:workload')
+        for intern, title, status in [
+            (self.intern, 'Open issue', Task.Status.PENDING),
+            (self.intern, 'Closed issue', Task.Status.COMPLETED),
+            (self.other, 'Other issue', Task.Status.IN_PROGRESS),
+        ]:
+            Task.objects.create(intern=intern, title=title, status=status, work_date=timezone.localdate())
+        both = {'interns': [self.intern.pk, self.other.pk]}
+        self.client.force_login(self.mentor)
+        response = self.client.get(url, both)
+        self.assertContains(response, 'Open issue')
+        self.assertNotContains(response, 'Closed issue')
+        self.assertNotContains(response, 'Other issue')
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(url, both), 'Other issue')
+        self.assertNotContains(self.client.get(url, {'interns': self.intern.pk}), 'Other issue')
+        self.client.force_login(self.intern)
+        self.assertEqual(self.client.get(url, both).status_code, 403)

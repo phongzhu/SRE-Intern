@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django import forms
 from django.utils import timezone
 
@@ -25,12 +27,30 @@ class DecisionForm(forms.Form):
     remarks = forms.CharField(required=False, max_length=1000, widget=forms.Textarea(attrs={'rows': 2}))
 
 
+class ExcludedDatesWidget(forms.Widget):
+    template_name = 'scheduling/excluded_dates.html'
+
+    def value_from_datadict(self, data, files, name):
+        if hasattr(data, 'getlist'):
+            return ','.join(filter(None, data.getlist(name)))
+        return data.get(name)
+
+    def format_value(self, value):
+        return (value or '').replace(',', ' ').split() or ['']
+
+
 class RotationConfigurationForm(forms.ModelForm):
-    interns = forms.ModelMultipleChoiceField(queryset=None, required=False, label='Individual interns')
-    group = forms.ModelChoiceField(queryset=None, required=False, label='Schedule group')
+    repetition = forms.ChoiceField(label='Schedule repetition', required=False, initial='1', choices=[
+        ('1', 'Repeat every week'), ('2', 'Repeat every 2 weeks'), ('3', 'Repeat every 3 weeks'),
+        ('custom', 'Custom repeating cycle'), ('once', 'Do not repeat'),
+    ])
+    weeks = forms.IntegerField(label='Cycle length in weeks', min_value=1, max_value=12, required=False)
+    field_order = ('name', 'repetition', 'weeks', 'starts_on', 'ends_on', 'group', 'interns', 'exclusions')
+    interns = forms.ModelMultipleChoiceField(queryset=None, required=False, label='Individual interns',
+                                             widget=forms.CheckboxSelectMultiple)
+    group = forms.ModelChoiceField(queryset=None, required=False, label='Schedule group', empty_label='No group')
     exclusions = forms.CharField(required=False, label='Holidays and excluded dates',
-                                help_text='Enter dates as YYYY-MM-DD, separated by commas or new lines.',
-                                widget=forms.Textarea(attrs={'rows': 2}))
+                                widget=ExcludedDatesWidget())
 
     class Meta:
         model = Rotation
@@ -39,11 +59,12 @@ class RotationConfigurationForm(forms.ModelForm):
             'starts_on': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
             'ends_on': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
         }
-        labels = {'starts_on': 'Effective start date (Monday)', 'ends_on': 'Effective end date',
-                  'weeks': 'Weeks in repeating cycle'}
+        labels = {'starts_on': 'Start date (Monday)', 'ends_on': 'End date'}
 
     def __init__(self, *args, interns, **kwargs):
         super().__init__(*args, **kwargs)
+        count = self.initial.get('weeks', 1)
+        self.initial.setdefault('repetition', str(count) if count <= 3 else 'custom')
         self.fields['interns'].queryset = interns
         self.fields['interns'].label_from_instance = lambda user: user.get_full_name() or user.username
         self.fields['group'].queryset = ScheduleGroup.objects.all()
@@ -54,12 +75,19 @@ class RotationConfigurationForm(forms.ModelForm):
         try:
             entries = set(date.fromisoformat(value) for value in self.cleaned_data['exclusions'].replace(',', ' ').split())
         except ValueError:
-            raise forms.ValidationError('Enter dates in YYYY-MM-DD format.')
+            raise forms.ValidationError('Choose a valid date.')
         return sorted(entries)
 
     def clean(self):
         data = super().clean()
         start, end = data.get('starts_on'), data.get('ends_on')
+        repetition = data.get('repetition')
+        if repetition in ('1', '2', '3', 'once'):
+            data['weeks'] = 1 if repetition == 'once' else int(repetition)
+        elif not data.get('weeks') and 'weeks' not in self.errors:
+            self.add_error('weeks', 'Choose a cycle of 1 to 12 weeks.')
+        if repetition == 'once' and start and start.year <= 9998:
+            end = data['ends_on'] = start + timedelta(days=6)
         if start and (start.weekday() or start.year > 9998):
             self.add_error('starts_on', 'Choose a Monday to begin the cycle.')
         if start and end and end < start:
@@ -74,10 +102,13 @@ class RotationConfigurationForm(forms.ModelForm):
 class PatternForm(forms.Form):
     week = forms.IntegerField(min_value=1, max_value=12)
     weekday = forms.TypedChoiceField(choices=RotationDay._meta.get_field('weekday').choices, coerce=int)
-    availability = forms.ChoiceField(required=False, choices=[('', 'Unconfigured'), *[choice for choice in Availability.choices if choice[0] != Availability.HOLIDAY]])
-    starts_at = forms.TimeField(required=False, widget=forms.TimeInput(attrs={'type': 'time'}))
-    split_at = forms.TimeField(required=False, widget=forms.TimeInput(attrs={'type': 'time'}))
-    ends_at = forms.TimeField(required=False, widget=forms.TimeInput(attrs={'type': 'time'}))
+    availability = forms.ChoiceField(required=False, choices=[
+        ('', 'Unconfigured'), (Availability.MORNING, 'Morning'), (Availability.AFTERNOON, 'Afternoon'),
+        (Availability.FULL, 'Full Day'), (Availability.OFF, 'Rest Day'),
+    ])
+    starts_at = forms.TimeField(required=False, widget=forms.TimeInput(format='%H:%M', attrs={'type': 'time'}))
+    split_at = forms.TimeField(required=False, widget=forms.TimeInput(format='%H:%M', attrs={'type': 'time'}))
+    ends_at = forms.TimeField(required=False, widget=forms.TimeInput(format='%H:%M', attrs={'type': 'time'}))
 
     def clean(self):
         data = super().clean()
@@ -105,6 +136,7 @@ class ScheduleGroupForm(forms.ModelForm):
     class Meta:
         model = ScheduleGroup
         fields = ('name', 'interns')
+        widgets = {'interns': forms.CheckboxSelectMultiple, 'name': forms.TextInput(attrs={'placeholder': 'Enter a group name'})}
 
     def __init__(self, *args, interns, **kwargs):
         super().__init__(*args, **kwargs)

@@ -20,6 +20,19 @@
         <ul class="review-event-list">{% for assignment in rotation.rotationassignment_set.all %}
             <li>{{ assignment.intern.get_full_name|default:assignment.intern.username }}{% if assignment.group %} · {{ assignment.group.name }}{% endif %} · From {{ assignment.effective_on|date:"M j, Y" }}</li>
         {% empty %}<li>No interns assigned.</li>{% endfor %}</ul>
+        {% with last_day=rotation.repetition_stop_date %}
+            {% if last_day %}
+                <form id="stop-repetition" class="stop-repetition" method="post" action="{% url 'scheduling:stop_repetition' rotation.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="last_day" value="{{ last_day|date:'Y-m-d' }}">
+                    <div>
+                        <h3>Remove schedule repetition</h3>
+                        <p>Keep this schedule through <strong>{{ last_day|date:"l, F j, Y" }}</strong> for all assigned interns. No further cycles will start.</p>
+                    </div>
+                    <button class="button">Remove repetition</button>
+                </form>
+            {% endif %}
+        {% endwith %}
         {% if not rotation.archived_on %}
             <form id="archive-rotation" method="post" action="{% url 'scheduling:archive_rotation' rotation.pk %}" class="report-form-actions">{% csrf_token %}
                 <button class="button button-quiet">Archive starting tomorrow</button>
