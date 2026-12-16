@@ -19,6 +19,15 @@
     </header>
 
     <div class="dashboard-primary">
+        {% if task_alerts_enabled %}
+            <section class="dashboard-panel panel" aria-labelledby="my-tasks-heading">
+                <div class="dashboard-panel-heading">
+                    <h2 id="my-tasks-heading">My tasks</h2>
+                    <button type="button" class="button button-quiet" id="enable-task-alerts" hidden>Enable desktop alerts</button>
+                </div>
+                <div id="task-preview">{% include "tasks/preview.html" %}</div>
+            </section>
+        {% endif %}
         <div class="dashboard-status-grid">
             <section class="dashboard-panel panel" aria-labelledby="current-activity-title">
                 <h2 id="current-activity-title">
@@ -45,7 +54,7 @@
                 {% elif assigned_mentor %}
                     <p class="dashboard-empty">Mentor: <strong>{{ assigned_mentor.get_full_name|default:assigned_mentor.username }}</strong>{% if not assigned_mentor.is_active %} (inactive){% endif %}</p>
                 {% else %}
-                    <p class="dashboard-empty">No internship assignments or report deadlines are available yet.</p>
+                    <p class="dashboard-empty">No mentor assigned yet.</p>
                 {% endif %}
             </section>
 
@@ -68,6 +77,8 @@
                     {% else %}
                         <p class="dashboard-empty">No active intern accounts are awaiting first sign-in.</p>
                     {% endif %}
+                {% elif task_alerts_enabled %}
+                    <a class="dashboard-panel-link" href="{% url 'tasks:home' %}?status=pending">Review pending tasks</a>
                 {% else %}
                     <p class="dashboard-empty">No assigned items require your attention right now.</p>
                 {% endif %}

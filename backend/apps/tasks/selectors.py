@@ -27,7 +27,7 @@ def assignable_interns(user, role):
 
 
 def visible_tasks(user, role):
-    tasks = Task.objects.select_related('intern', 'created_by')
+    tasks = Task.objects.filter(assigned=True).select_related('intern', 'created_by')
     if role == 'mentor':
         return tasks.filter(intern__mentor=user)
     if role == 'intern':
@@ -36,8 +36,13 @@ def visible_tasks(user, role):
 
 
 def daily_tasks(intern, work_date, kind):
-    tasks = Task.objects.filter(intern=intern)
-    unfinished = Q(work_date__lte=work_date, status__in=(Task.Status.PENDING, Task.Status.IN_PROGRESS))
+    tasks = Task.objects.filter(intern=intern, assigned=True)
+    unfinished = Q(start_date__lte=work_date, status__in=(Task.Status.PENDING, Task.Status.IN_PROGRESS))
     if kind == 'sod':
-        return tasks.filter(Q(work_date=work_date) | unfinished)
+        return tasks.filter(Q(start_date=work_date) | unfinished)
     return tasks.filter(unfinished | Q(status=Task.Status.COMPLETED, completed_at__date=work_date))
+
+
+def task_preview(user):
+    tasks = user.tasks.filter(assigned=True).exclude(status=Task.Status.COMPLETED)
+    return {'preview_tasks': tasks.order_by('-created_at', '-pk')[:4], 'open_task_count': tasks.count()}

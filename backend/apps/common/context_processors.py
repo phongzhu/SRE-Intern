@@ -10,5 +10,6 @@ def portal_access(request):
     return {
         'is_portal_admin': admin,
         'can_access_tasks': admin or bool(roles.intersection({INTERN, MENTOR})),
+        'task_alerts_enabled': INTERN in roles and MENTOR not in roles,
         'mentor_only': MENTOR in roles and INTERN not in roles,
     }

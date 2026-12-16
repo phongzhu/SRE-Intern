@@ -301,23 +301,38 @@ def assignment_end(assignment):
 
 def assign_rotation(interns, rotation, start, end, group, previous):
     locked_ids = list(User.objects.select_for_update().filter(pk__in=[intern.pk for intern in interns]).order_by('pk').values_list('pk', flat=True))
+    new_assignments = []
+    replacements = []
     for intern_id in locked_ids:
         assignments = RotationAssignment.objects.filter(intern_id=intern_id).select_related('rotation').order_by('-effective_on')
-        conflict = assignments.filter(effective_on__range=(start, end or date.max)).last()
+        upcoming = assignments.filter(effective_on__range=(start, end or date.max))
+        existing = None
+        if previous:
+            existing = upcoming.filter(effective_on=start, rotation=previous).first()
+            if existing:
+                upcoming = upcoming.exclude(pk=existing.pk)
+        conflict = upcoming.last()
         if conflict:
             intern = next(person for person in interns if person.pk == intern_id)
             raise ValidationError(
                 '%(name)s already has an assignment starting on %(date)s. Change the dates or remove this intern.',
                 params={'name': intern.get_full_name() or intern.username, 'date': conflict.effective_on.strftime('%b %d, %Y')},
             )
+        assigned_group = group if group and intern_id in group.member_ids else None
+        if existing:
+            # The earlier assignment was already superseded on this date.
+            existing.rotation = rotation
+            existing.group = assigned_group
+            replacements.append(existing)
+            continue
         current = assignments.filter(effective_on__lt=start).first()
         if current and assignment_end(current) >= start and (previous is None or current.rotation_id != previous.pk):
             raise ValidationError('An intern already has a rotation covering this date. Edit that rotation to schedule a new version.')
-    RotationAssignment.objects.bulk_create([
-        RotationAssignment(intern_id=pk, rotation=rotation, effective_on=start,
-                           group=group if group and pk in group.member_ids else None)
-        for pk in locked_ids
-    ])
+        new_assignments.append(RotationAssignment(
+            intern_id=intern_id, rotation=rotation, effective_on=start, group=assigned_group,
+        ))
+    RotationAssignment.objects.bulk_update(replacements, ['rotation', 'group'])
+    RotationAssignment.objects.bulk_create(new_assignments)
 
 
 @portal_admin_required
@@ -330,8 +345,15 @@ def configure(request, pk=None):
     if previous:
         today = timezone.localdate()
         next_monday = today + timedelta(days=7 - today.weekday())
-        initial = {'name': previous.name, 'weeks': previous.weeks, 'starts_on': next_monday,
+        initial = {'name': previous.name, 'weeks': previous.weeks, 'starts_on': max(next_monday, previous.starts_on),
                    'interns': previous.rotationassignment_set.filter(intern__in=interns).values_list('intern_id', flat=True).distinct()}
+        start = initial['starts_on']
+        if previous.ends_on and previous.ends_on >= start:
+            initial['ends_on'] = previous.ends_on
+        initial['exclusions'] = ','.join(
+            day.isoformat() for day in previous.holidays.filter(date__gte=start).order_by('date').values_list('date', flat=True)
+            if not previous.ends_on or day <= previous.ends_on
+        )
         pattern_initial = list(previous.days.order_by('week', 'weekday').values('week', 'weekday', 'availability', 'starts_at', 'split_at', 'ends_at'))
         if previous.weeks == 1 and previous.ends_on == previous.starts_on + timedelta(days=6):
             initial['repetition'] = 'once'
@@ -370,10 +392,20 @@ def configure(request, pk=None):
             form.add_error('starts_on', 'Start the revised rotation after today to preserve earlier schedules.')
         if not form.errors:
             preview = sorted(selected.values(), key=lambda row: (row['week'], row['weekday']))
-            payload = sorted((key, values) for key, values in data.lists()
-                             if key not in {'intent', 'confirmation', 'csrfmiddlewaretoken', 'exclusions'})
-            payload.append(('exclusions', [day.isoformat() for day in form.cleaned_data['exclusions']]))
-            fingerprint = hashlib.sha256(json.dumps([pk, payload]).encode()).hexdigest()
+            # Sign the schedule being saved, independent of browser formatting and field order.
+            values = form.cleaned_data
+            group = values['group']
+            users = {user.pk: user for user in values['interns']}
+            if group:
+                members = list(interns.filter(schedule_groups=group))
+                group.member_ids = {user.pk for user in members}
+                users.update({user.pk: user for user in members})
+            payload = [
+                pk, values['name'], values['starts_on'], values['ends_on'], values['weeks'],
+                values['exclusions'], preview, group.pk if group else None,
+                sorted(group.member_ids) if group else [], sorted(users),
+            ]
+            fingerprint = hashlib.sha256(json.dumps(payload, default=str, sort_keys=True).encode()).hexdigest()
             confirmation = signing.dumps(fingerprint, salt='schedule.rotation')
             if data.get('intent') == 'save':
                 try:
@@ -390,12 +422,6 @@ def configure(request, pk=None):
                         rotation.save()
                         RotationDay.objects.bulk_create([RotationDay(rotation=rotation, **row) for row in preview])
                         RotationHoliday.objects.bulk_create([RotationHoliday(rotation=rotation, date=day) for day in form.cleaned_data['exclusions']])
-                        group = form.cleaned_data['group']
-                        users = {user.pk: user for user in form.cleaned_data['interns']}
-                        if group:
-                            members = list(interns.filter(schedule_groups=group))
-                            group.member_ids = {user.pk for user in members}
-                            users.update({user.pk: user for user in members})
                         assign_rotation(list(users.values()), rotation, rotation.starts_on, rotation.ends_on, group, previous)
                         audit(request.user, AuditEvent.Action.CREATE, 'Configured rotation', rotation,
                               new={'effective_on': rotation.starts_on.isoformat(), 'assignments': len(users)})
@@ -404,23 +430,38 @@ def configure(request, pk=None):
                 except (ValidationError, IntegrityError) as error:
                     form.add_error(None, error if isinstance(error, ValidationError) else 'A conflicting assignment was saved. Review the selected dates.')
                 else:
+                    messages.success(request, 'Rotation saved.')
                     return redirect('scheduling:rotation_detail', pk=rotation.pk)
     return render(request, 'scheduling/configure.html', {
         'form': form, 'patterns': patterns, 'confirmation': confirmation, 'previous': previous,
         'weekdays': dict(RotationDay._meta.get_field('weekday').choices),
-        'preview_rows': [
-            (row, form.cleaned_data['starts_on'] + timedelta(weeks=row['week'] - 1, days=row['weekday']),
-             Availability(row['availability']).label)
-            for row in preview
-        ],
+        'preview_rows': cycle_preview(form.cleaned_data, preview) if preview and not form.errors else [],
+        'holidays': getattr(form, 'cleaned_data', {}).get('exclusions', []),
+        'assigned_count': len(users) if preview else 0,
     })
+
+
+def cycle_preview(values, pattern):
+    holidays = set(values['exclusions'])
+    rows = []
+    for row in pattern:
+        day = values['starts_on'] + timedelta(weeks=row['week'] - 1, days=row['weekday'])
+        if values['ends_on'] and day > values['ends_on']:
+            break
+        shift = Availability.HOLIDAY if day in holidays else Availability(row['availability'])
+        rows.append((row, day, shift))
+    return rows
 
 
 @portal_admin_required
 @require_safe
 def rotation_detail(request, pk):
     rotation = get_object_or_404(Rotation, pk=pk)
-    return render(request, 'scheduling/rotation_detail.html', {'rotation': rotation, 'today': timezone.localdate()})
+    return render(request, 'scheduling/rotation_detail.html', {
+        'rotation': rotation,
+        'holidays': rotation.holidays.order_by('date').values_list('date', flat=True),
+        'assignments': rotation.rotationassignment_set.select_related('intern', 'group').order_by('intern__first_name', 'intern_id'),
+    })
 
 
 @portal_admin_required

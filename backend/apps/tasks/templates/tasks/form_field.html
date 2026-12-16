@@ -1,0 +1,21 @@
+{% if field.name == 'interns' %}
+    <fieldset class="assignment-interns">
+        <legend>{{ field.label }}</legend>
+        <div class="assignment-options">
+            {% for option in field %}
+                <label>{{ option.tag }}<span>{{ option.choice_label }}</span></label>
+            {% empty %}
+                <p>No interns available for assignment.</p>
+            {% endfor %}
+        </div>
+        {% if form.instance.pk %}<small>Changes apply to all selected interns. Progress stays separate.</small>{% endif %}
+        {{ field.errors }}
+    </fieldset>
+{% else %}
+    <div class="report-field assignment-{{ field.name }}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+    </div>
+{% endif %}

@@ -7,7 +7,7 @@
         <h2>Notifications</h2>
         <ul class="notification-list">
             {% for receipt in bell_notifications %}
-                <li><div><h3>{{ receipt.notification.title }}</h3><small>{{ receipt.notification.source }}{% if not receipt.read_at %} · Unread{% endif %}</small></div></li>
+                <li><div><h3>{% if receipt.notification.source == "Tasks" and receipt.notification.target_url %}<a href="{{ receipt.notification.target_url }}">{{ receipt.notification.title }} · {{ receipt.notification.message }}</a>{% else %}{{ receipt.notification.title }}{% endif %}</h3><small>{{ receipt.notification.source }}{% if not receipt.read_at %} · Unread{% endif %}</small></div></li>
             {% empty %}<li>No recent notifications.</li>{% endfor %}
         </ul>
         <a href="{% url 'notifications:home' %}">Open inbox</a>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block scripts %}{% if show_availability %}<script src="{% static 'js/task-availability.js' %}?v=20261216" defer></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/task-subtasks.js' %}?v=bounded-list" defer></script>{% if show_availability %}<script src="{% static 'js/task-availability.js' %}?v=task-start" defer></script>{% endif %}{% endblock %}
 {% block title %}{{ page_title }} | Task Management{% endblock %}
 {% block body_class %} task-workspace{% endblock %}
 {% block content %}
@@ -9,34 +9,25 @@
         {% csrf_token %}
         {% if show_availability %}<div class="assignment-body">{% endif %}
         {{ form.non_field_errors }}
+        {% if form.instance.pk %}<div class="task-edit-fields">{% endif %}
         <div class="assignment-fields">
             {% for field in form %}
-                {% if field.name == 'interns' %}
-                    <fieldset class="assignment-interns">
-                        <legend>{{ field.label }}</legend>
-                        <div class="assignment-options">
-                            {% for option in field %}
-                                <label>{{ option.tag }}<span>{{ option.choice_label }}</span></label>
-                            {% empty %}
-                                <p>No interns available for assignment.</p>
-                            {% endfor %}
-                        </div>
-                        {{ field.errors }}
-                    </fieldset>
-                {% else %}
-                    <div class="report-field assignment-{{ field.name }}">
-                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                        {{ field }}
-                        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-                        {{ field.errors }}
-                    </div>
+                {% if not form.instance.pk or field.name != 'interns' and field.name != 'subtasks' %}
+                    {% include "tasks/form_field.html" %}
                 {% endif %}
             {% endfor %}
         </div>
+        {% if form.instance.pk %}
+            <div class="task-edit-side">
+                {% include "tasks/form_field.html" with field=form.interns %}
+                {% include "tasks/form_field.html" with field=form.subtasks %}
+            </div>
+        </div>
+        {% endif %}
         {% if show_availability %}<ul class="review-event-list" data-task-availability-results aria-live="polite" hidden></ul>{% endif %}
         {% if availability %}
             <section class="reporting-table-card" aria-label="Schedule availability">
-                <header class="report-section-heading"><h2>Schedule availability</h2></header>
+                <header class="report-section-heading"><h2>Start date availability</h2></header>
                 <ul class="review-event-list">
                     {% for intern, days in availability %}<li>{{ intern.get_full_name|default:intern.username }} · <strong>{{ days.0.label }}{% if days.0.hours %} · {{ days.0.hours }}{% endif %}</strong></li>{% endfor %}
                 </ul>
@@ -45,7 +36,13 @@
         {% endif %}
         {% if show_availability %}</div>{% endif %}
         <div class="report-form-actions">
-            <a class="button button-quiet" href="{% url 'tasks:home' %}">Cancel</a>
+            {% if can_delete %}
+                <button type="button" class="button task-delete" id="delete-task" aria-haspopup="dialog">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+                    Delete task
+                </button>
+            {% endif %}
+            <a class="button button-quiet" href="{% if form.instance.pk %}{% url 'tasks:detail' form.instance.pk %}{% else %}{% url 'tasks:home' %}{% endif %}">Cancel</a>
             {% if show_availability %}<button class="button button-quiet" name="intent" value="preview">Check availability</button>{% endif %}
             <button class="button" name="intent" value="save">{{ button }}</button>
         </div>
@@ -61,4 +58,17 @@
         </aside>
     {% endif %}
 </section>
+{% if can_delete %}
+<dialog class="resource-type-dialog" id="delete-task-dialog" aria-labelledby="delete-heading">
+    <form method="post" action="{% url 'tasks:delete' form.instance.pk %}">
+        {% csrf_token %}
+        <header class="resource-type-dialog-header"><h2 id="delete-heading">Delete task?</h2></header>
+        <p>This removes <strong>{{ form.instance.title }}</strong> from Task Management and every assigned intern’s dashboard.</p>
+        <div class="resource-type-dialog-actions">
+            <button type="button" class="button button-quiet" autofocus>Cancel</button>
+            <button type="submit" class="button task-delete" name="confirm" value="{{ form.instance.pk }}">Delete task</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
 {% endblock %}

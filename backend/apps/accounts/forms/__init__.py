@@ -156,7 +156,10 @@ class ManagedUserForm(ManagedAccountFields, forms.ModelForm):
     class Meta:
         model = User
         fields = ('username', 'email', 'first_name', 'middle_name', 'last_name', 'suffix', 'mentor', 'is_active')
-        labels = {'email': 'Email address', 'is_active': 'Account is active'}
+        labels = {'email': 'Email address', 'is_active': 'Account status'}
+        widgets = {'is_active': forms.CheckboxInput(attrs={
+            'role': 'switch', 'aria-label': 'Account status', 'aria-describedby': 'account-status-help',
+        })}
 
 
 class ManagedUserCreateForm(ManagedAccountFields, UserCreationForm):

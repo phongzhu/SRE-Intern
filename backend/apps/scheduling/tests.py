@@ -288,3 +288,52 @@ class ScheduleTests(TestCase):
         self.assertContains(self.client.get(url), 'No daily report is expected today.')
         self.client.post(url, {'notes': 'Unexpected submission'})
         self.assertFalse(self.intern.daily_reports.exists())
+
+    def test_revise_future_assignment_on_same_monday(self):
+        self.client.force_login(self.admin)
+        start = self.work_date + timedelta(weeks=1)
+        future = Rotation.objects.create(name='Upcoming', starts_on=start, previous_version=self.rotation)
+        assignment = RotationAssignment.objects.create(intern=self.intern, rotation=future, effective_on=start)
+        edit = reverse('scheduling:edit_rotation', args=[future.pk])
+        self.assertEqual(self.client.get(edit).context['form'].initial['starts_on'], start)
+        data = self.configuration(self.intern, start)
+        self.assertContains(self.confirm(self.configure, data), 'already has an assignment')
+        self.assertEqual(self.confirm(edit, data).status_code, 302)
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.rotation.previous_version, future)
+        self.assertEqual(self.cell(selected=self.work_date).hours, '08:00–17:00')
+        self.assertEqual(self.cell(selected=start).label, 'Half-day (afternoon shift)')
+        self.assertContains(self.confirm(edit, data), 'already has an assignment')
+
+    def test_same_day_revision_still_checks_later_assignments(self):
+        self.client.force_login(self.admin)
+        future = Rotation.objects.create(name='Upcoming', starts_on=self.work_date)
+        assignment = RotationAssignment.objects.create(intern=self.other, rotation=future, effective_on=self.work_date)
+        later = self.work_date + timedelta(weeks=1)
+        other = Rotation.objects.create(name='Later', starts_on=later)
+        RotationAssignment.objects.create(intern=self.other, rotation=other, effective_on=later)
+        edit = reverse('scheduling:edit_rotation', args=[future.pk])
+        self.assertContains(self.confirm(edit, self.configuration(self.other, self.work_date)), 'already has an assignment')
+        assignment.refresh_from_db()
+        self.assertEqual(assignment.rotation, future)
+
+    def test_preview_holiday_and_revision_preserve_dates(self):
+        self.client.force_login(self.admin)
+        start = self.work_date
+        end = start + timedelta(days=16)
+        data = {**self.configuration(self.other, start), 'ends_on': end.isoformat(),
+                'exclusions': [start.isoformat()], 'days-0-starts_at': '13:00', 'days-0-ends_at': '17:00'}
+        preview = self.client.post(self.configure, {**data, 'intent': 'preview'})
+        self.assertContains(preview, '>Holiday</span>')
+        self.assertNotContains(preview, '13:00–17:00')
+        saved = self.client.post(self.configure, {
+            **data, 'days-0-starts_at': '13:00:00', 'intent': 'save', 'confirmation': preview.context['confirmation'],
+        })
+        self.assertEqual(saved.status_code, 302)
+        self.assertContains(self.client.get(saved.url), 'Assigned interns (1)')
+        self.assertEqual(self.cell(self.other, start).label, 'Holiday')
+        self.assertEqual(self.cell(self.other, start + timedelta(days=7)).hours, '13:00–17:00')
+        rotation = Rotation.objects.get(name=data['name'])
+        edit = self.client.get(reverse('scheduling:edit_rotation', args=[rotation.pk]))
+        self.assertContains(edit, 'name="exclusions" value="' + start.isoformat() + '"')
+        self.assertEqual(edit.context['form'].initial['ends_on'], end)

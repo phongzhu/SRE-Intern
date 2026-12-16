@@ -29,7 +29,7 @@ class TaskAccessTests(TestCase):
 
     def assignment(self, intern):
         return {
-            'interns': [intern.pk], 'confirm_unscheduled': 'on', 'title': 'Review logs', 'kind': 'regular',
+            'interns': [intern.pk], 'confirm_unscheduled': 'on', 'title': 'Review logs', 'kind': '',
             'priority': 'normal', 'work_date': timezone.localdate().isoformat(),
         }
 
@@ -92,7 +92,7 @@ class TaskAccessTests(TestCase):
         response = self.client.post(reverse('tasks:log'), activity)
         recorded = Task.objects.get(title=activity['title'])
         self.assertEqual(recorded.intern, self.intern)
-        self.assertEqual(recorded.kind, Task.Kind.AD_HOC)
+        self.assertEqual(recorded.source_label, 'Self-recorded')
         self.assertEqual(recorded.status, Task.Status.PENDING)
         self.assertRedirects(response, reverse('tasks:detail', args=(recorded.pk,)))
         self.assertEqual(AuditEvent.objects.filter(module=AuditEvent.Module.TASKS).count(), 3)
@@ -152,3 +152,193 @@ class TaskAccessTests(TestCase):
         self.assertNotContains(self.client.get(url, {'interns': self.intern.pk}), 'Other issue')
         self.client.force_login(self.intern)
         self.assertEqual(self.client.get(url, both).status_code, 403)
+
+    def test_dates_and_independent_subtask_progress(self):
+        self.client.force_login(self.admin)
+        url = reverse('tasks:assign')
+        data = {**self.assignment(self.intern), 'interns': [self.intern.pk, self.other.pk],
+                'work_date': '2026-12-15', 'start_date': '2026-12-17', 'due_date': '2026-12-18',
+                'subtasks': 'Read notes\nCheck logs'}
+        self.assertContains(self.client.post(url, {**data, 'start_date': '2026-12-14'}), 'cannot be before')
+        self.assertContains(self.client.post(url, {**data, 'due_date': '2026-12-16'}), 'cannot be before')
+        self.assertRedirects(self.client.post(url, data), reverse('tasks:home'))
+        task = Task.objects.get(intern=self.intern)
+        self.assertEqual(task.start_date.isoformat(), '2026-12-17')
+        self.client.force_login(self.intern)
+        detail = reverse('tasks:detail', args=[task.pk])
+        self.assertContains(self.client.get(detail), 'Read notes')
+        self.assertRedirects(self.client.post(reverse('tasks:update_status', args=[task.pk]), {
+            'status': 'pending', 'finished': ['Read notes'],
+        }), detail)
+        task.refresh_from_db()
+        self.assertEqual(task.finished_subtasks, 1)
+        listing = self.client.get(reverse('tasks:home'), {'q': task.title})
+        self.assertContains(listing, '1/2 subtasks')
+        self.assertContains(listing, f'aria-controls="subtasks-{task.pk}"')
+        self.assertContains(listing, f'id="subtasks-{task.pk}" class="subtask-panel" hidden')
+        self.assertContains(listing, '<span>Read notes</span>')
+        self.assertContains(listing, '<span>Check logs</span>')
+        self.assertEqual(Task.objects.get(intern=self.other).finished_subtasks, 0)
+        self.client.force_login(self.admin)
+        self.assertRedirects(self.client.post(reverse('tasks:edit', args=[task.pk]), {
+            **data, 'subtasks': 'Check logs\nRead notes\nReview findings',
+        }), detail)
+        task.refresh_from_db()
+        self.assertTrue(task.subtasks[1]['done'])
+        self.assertNotContains(self.client.get(detail), 'Priority')
+
+    def test_task_times_and_action_labels(self):
+        self.client.force_login(self.admin)
+        url = reverse('tasks:assign')
+        data = {**self.assignment(self.intern), 'work_date': '2026-12-15', 'start_date': '2026-12-16',
+                'start_time': '22:00', 'end_time': '06:00'}
+        self.assertContains(self.client.post(url, data), 'Choose an end date')
+        self.assertContains(self.client.post(url, {**data, 'due_date': data['start_date']}), 'after start time')
+        self.assertRedirects(self.client.post(url, {**data, 'due_date': '2026-12-17'}), reverse('tasks:home'))
+        task = Task.objects.get()
+        home = self.client.get(reverse('tasks:home'))
+        for text in ('10:00 PM', '6:00 AM', '<span>View</span>', '<span>Edit</span>'):
+            self.assertContains(home, text)
+        edit = self.client.get(reverse('tasks:edit', args=[task.pk]))
+        self.assertContains(edit, 'value="22:00"')
+        self.assertContains(edit, 'value="06:00"')
+
+    def test_dashboard_and_alerts_are_personal(self):
+        self.client.force_login(self.mentor)
+        self.client.post(reverse('tasks:assign'), self.assignment(self.intern))
+        task = Task.objects.get()
+        url = reverse('tasks:alerts')
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(reverse('dashboard')), task.title)
+        self.assertEqual(self.client.get(url).json()['alerts'], [])
+        self.client.force_login(self.intern)
+        self.assertContains(self.client.get(reverse('dashboard')), task.title)
+        response = self.client.get(url, {'dashboard': '1'}).json()
+        self.assertEqual(len(response['alerts']), 1)
+        self.assertEqual(response['alerts'][0]['url'], reverse('tasks:detail', args=[task.pk]))
+        self.assertIn(task.title, response['bell'])
+        self.assertIn('data-task-status="pending"', response['preview'])
+        task.status = Task.Status.COMPLETED
+        task.save()
+        self.assertNotIn(task.title, self.client.get(url, {'dashboard': '1'}).json()['preview'])
+
+    def test_custom_task_types_and_filtering(self):
+        url = reverse('tasks:create_type')
+        home = reverse('tasks:home')
+        self.client.force_login(self.intern)
+        self.assertEqual(self.client.post(url, {'name': 'Monitoring'}).status_code, 403)
+        self.assertNotContains(self.client.get(home), 'Add type')
+        self.client.force_login(self.mentor)
+        self.assertEqual(self.client.post(url, {'name': ' Monitoring '}).status_code, 201)
+        self.assertNotContains(self.client.get(home), '>Regular</option>')
+        self.assertNotContains(self.client.get(home), '>Ad hoc</option>')
+        self.assertEqual(self.client.post(url, {'name': 'Regular'}).status_code, 201)
+        for name in ('monitoring', 'regular', '   '):
+            self.assertEqual(self.client.post(url, {'name': name}).status_code, 400)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('tasks:assign')), 'Monitoring')
+        data = {**self.assignment(self.intern), 'kind': 'Monitoring'}
+        self.assertRedirects(self.client.post(reverse('tasks:assign'), data), home)
+        task = Task.objects.get()
+        self.assertContains(self.client.get(reverse('tasks:edit', args=[task.pk])), 'value="Monitoring" selected')
+        self.client.force_login(self.intern)
+        page = self.client.get(home, {'kind': 'Monitoring'})
+        self.assertEqual(list(page.context['page']), [task])
+        self.assertNotContains(page, 'Apply filters')
+        self.assertContains(self.client.get(home, {'kind': 'Regular'}), 'No tasks match these filters.')
+
+    def test_manage_task_types(self):
+        edit, delete = reverse('tasks:edit_type'), reverse('tasks:delete_type')
+        self.client.force_login(self.admin)
+        self.client.post(reverse('tasks:create_type'), {'name': 'Checks'})
+        task = Task.objects.create(title='Monitor', kind='Checks', intern=self.intern, work_date=timezone.localdate())
+        self.assertContains(self.client.get(reverse('tasks:home')), 'View types')
+        self.assertEqual(self.client.post(edit, {'original': 'Checks', 'name': 'Monitoring'}).status_code, 200)
+        task.refresh_from_db()
+        self.assertEqual(task.kind, 'Monitoring')
+        data = {'original': 'Monitoring'}
+        self.assertEqual(self.client.post(delete, data).status_code, 409)
+        task.kind = ''
+        task.save()
+        self.client.force_login(self.intern)
+        self.assertEqual(self.client.post(delete, data).status_code, 403)
+        self.client.force_login(self.mentor)
+        self.assertEqual(self.client.post(delete, data).status_code, 200)
+        self.assertNotIn('Monitoring', dict(Task.kind_choices()))
+
+    def test_comments_and_replies_stay_with_the_update(self):
+        from .models import TaskActivity
+        task = Task.objects.create(intern=self.intern, title='Monitor', work_date=timezone.localdate())
+        other = Task.objects.create(intern=self.other, title='Private', work_date=timezone.localdate())
+        update = task.activity.create(actor=self.intern, kind=TaskActivity.Kind.PROGRESS, remarks='Checked logs')
+        reply = reverse('tasks:reply', args=[task.pk, update.pk])
+        detail = reverse('tasks:detail', args=[task.pk])
+        comment = reverse('tasks:comment', args=[task.pk])
+        self.client.force_login(self.mentor)
+        self.assertContains(self.client.get(detail), 'Post reply')
+        self.assertContains(self.client.post(reply, {'remarks': ' '}), 'This field is required')
+        self.assertEqual(self.client.post(reply, {'remarks': 'Thanks'}).status_code, 302)
+        self.assertEqual(update.replies.get().remarks, 'Thanks')
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(reverse('tasks:reply', args=[other.pk, update.pk]), {'remarks':'No'}).status_code, 404)
+        self.assertEqual(self.client.post(comment, {'remarks': 'Follow up'}).status_code, 302)
+        self.client.force_login(self.intern)
+        self.assertEqual(self.client.post(reply, {'remarks': 'Denied'}).status_code, 403)
+        page = self.client.get(detail)
+        self.assertContains(page, 'Thanks', count=1)
+        self.assertContains(page, 'Follow up')
+        self.assertNotContains(page, 'Post reply')
+
+    def test_edit_assigned_interns(self):
+        self.client.force_login(self.admin)
+        data = self.assignment(self.intern)
+        self.client.post(reverse('tasks:assign'), data)
+        original = Task.objects.get()
+        edit = reverse('tasks:edit', args=[original.pk])
+        both = {**data, 'interns': [self.intern.pk, self.other.pk]}
+        self.assertEqual(self.client.get(edit).context['form'].initial['interns'], [self.intern.pk])
+        self.assertEqual(self.client.post(edit, both).status_code, 302)
+        second = Task.objects.get(intern=self.other)
+        self.assertEqual(second.assignment_group, original.assignment_group)
+        self.assertContains(self.client.get(reverse('tasks:home')), '+1 more')
+        self.assertContains(self.client.get(reverse('tasks:detail', args=[second.pk])), self.intern.username)
+        self.assertEqual(self.client.post(edit, {'interns': [], 'title': 'test'}).status_code, 200)
+        self.client.force_login(self.mentor)
+        self.assertEqual(self.client.post(edit, both).status_code, 200)
+        self.assertNotContains(self.client.get(edit), self.other.username)
+        self.client.force_login(self.admin)
+        self.assertRedirects(self.client.post(edit, self.assignment(self.other)), reverse('tasks:detail', args=[second.pk]))
+        self.client.force_login(self.intern)
+        self.assertEqual(self.client.get(reverse('tasks:detail', args=[original.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('tasks:update_status', args=[original.pk]), {'status':'completed'}).status_code, 404)
+
+    def test_grouped_task_edit_and_delete(self):
+        self.client.force_login(self.admin)
+        data = self.assignment(self.intern)
+        self.client.post(reverse('tasks:assign'), data)
+        task = Task.objects.get()
+        edit = reverse('tasks:edit', args=[task.pk])
+        delete = reverse('tasks:delete', args=[task.pk])
+        self.assertContains(self.client.get(edit), "Delete task")
+        data['interns'].append(self.other.pk)
+        task.status = Task.Status.IN_PROGRESS
+        task.save()
+        for _ in range(2):
+            self.assertEqual(self.client.post(edit, data).status_code, 302)
+        home = reverse('tasks:home')
+        listing = self.client.get(home)
+        self.assertEqual(listing.context['page'].paginator.count, 1)
+        self.assertEqual(dict(listing.context['totals'])['In Progress'], 1)
+        self.assertEqual(dict(listing.context['totals'])['Pending'], 0)
+        self.assertContains(listing, '<strong>Review logs</strong>', count=1)
+        self.assertEqual(self.client.get(home, {'status':'in_progress'}).context['page'].paginator.count, 1)
+        self.assertEqual(self.client.get(delete).status_code, 405)
+        self.client.post(delete)
+        self.assertEqual(Task.objects.filter(assigned=True).count(), 2)
+        for user in (self.intern, self.mentor):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(delete, {'confirm':task.pk}).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertRedirects(self.client.post(delete, {'confirm':task.pk}), home)
+        self.assertFalse(Task.objects.filter(assigned=True).exists())

@@ -2,7 +2,7 @@
     const form = document.querySelector('[data-task-availability]');
     if (!form) return;
     const results = form.querySelector('[data-task-availability-results]');
-    const date = form.elements.namedItem('work_date');
+    const date = form.elements.namedItem('start_date');
     const interns = form.querySelector('.assignment-interns');
     let pending;
 

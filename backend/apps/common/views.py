@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.accounts.roles import INTERN, MENTOR
 from apps.notifications.selectors.inbox import published_announcements
+from apps.tasks.selectors import task_preview
 
 from .permissions import is_portal_admin
 from .selectors import ACTIVITY_SORT_OPTIONS, recent_intern_activity
@@ -41,6 +42,8 @@ def dashboard(request):
             context['show_mentees'] = True
         if INTERN in roles:
             context['assigned_mentor'] = user.mentor
+            if MENTOR not in roles:
+                context.update(task_preview(user))
 
     if is_admin:
         recent_since = now - timedelta(days=7)

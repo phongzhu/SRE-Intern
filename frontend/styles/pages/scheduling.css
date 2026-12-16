@@ -290,3 +290,42 @@
         .rotation-board { grid-template-columns: minmax(0, 7fr) minmax(17rem, 3fr); }
     }
 }
+
+@layer components {
+    .rotation-preview { scroll-margin-top: 6rem; }
+    .rotation-summary .reporting-heading { padding: 1.1rem; align-items: center; flex-wrap: wrap; }
+    .rotation-summary .reporting-heading h1 { font-size: 1.2rem; overflow-wrap: anywhere; }
+    .rotation-summary .button { padding: .6rem .9rem; font-size: .8rem; }
+    .rotation-summary .rotation-secondary,
+    .rotation-editor button[value="preview"].button-quiet {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--heading);
+    }
+    .rotation-summary .rotation-secondary:hover { background: var(--accent-soft); }
+    .rotation-holidays {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .6rem;
+        border-top: 1px solid var(--line);
+        padding-top: .85rem;
+        color: var(--heading);
+        font-size: .8rem;
+    }
+    .rotation-holiday {
+        display: inline-block;
+        padding: .32rem .6rem;
+        background: color-mix(in srgb, #f3b62f 20%, var(--surface));
+        color: var(--heading);
+        border-radius: .45rem;
+        font-size: .78rem;
+        font-weight: 600;
+    }
+    .rotation-controls { display: grid; gap: .8rem; }
+    .rotation-controls .report-form-actions { justify-content: flex-start; }
+    .rotation-controls .stop-repetition { justify-content: flex-start; }
+    @media (min-width: 900px) {
+        .rotation-controls { padding-right: 7rem; }
+    }
+}

@@ -69,3 +69,9 @@
         .accounts-table { min-width:640px; }
     }
 }
+
+@layer components {
+    .account-status-switch { cursor:pointer; gap:1rem; flex-wrap:wrap; max-width:100%; }
+    .account-status-switch .resource-publish-track { min-width:5.75rem; }
+    .account-status-switch .resource-publish-switch input { width:100%; }
+}

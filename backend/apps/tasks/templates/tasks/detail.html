@@ -9,33 +9,60 @@
         <article class="panel report-content-card">
             <header class="task-detail-heading">
                 <h1>{{ task.title }}</h1>
-                <span class="report-status" data-status="{{ task.status }}">{{ task.get_status_display }}</span>
+                <span class="report-status" data-task-status="{{ task.status }}">{{ task.get_status_display }}</span>
                 {% if role != 'intern' %}<a class="button button-quiet" href="{% url 'tasks:edit' task.pk %}">Edit task</a>{% endif %}
             </header>
             {% if task.description %}<div class="report-prose">{{ task.description|linebreaks }}</div>{% endif %}
             <dl class="report-detail-facts" aria-label="Assignment details">
-                <div><dt>Intern</dt><dd>{{ task.intern.get_full_name|default:task.intern.username }}</dd></div>
+                <div><dt>Assigned intern</dt><dd>{{ task.intern.get_full_name|default:task.intern.username }}</dd></div>
                 <div><dt>Assigned by</dt><dd>{% firstof task.created_by.get_full_name task.created_by.username "—" %}</dd></div>
                 <div><dt>Task type</dt><dd>{{ task.get_kind_display }} · {{ task.source_label }}</dd></div>
-                <div><dt>Work date</dt><dd>{{ task.work_date|date:"M j, Y" }}</dd></div>
-                <div><dt>Due date</dt><dd>{{ task.due_date|date:"M j, Y"|default:"—" }}</dd></div>
-                <div><dt>Priority</dt><dd>{{ task.get_priority_display }}</dd></div>
+                <div><dt>Date given</dt><dd>{{ task.work_date|date:"M j, Y" }}</dd></div>
+                <div><dt>Start date</dt><dd>{{ task.start_date|date:"M j, Y" }}{% if task.start_time %} · {{ task.start_time|time:"g:i A" }}{% endif %}</dd></div>
+                <div><dt>End date</dt><dd>{{ task.due_date|date:"M j, Y"|default:"—" }}{% if task.end_time %} · {{ task.end_time|time:"g:i A" }}{% endif %}</dd></div>
                 <div><dt>Created</dt><dd>{{ task.created_at|date:"M j, Y · g:i A" }}</dd></div>
                 <div><dt>Started</dt><dd>{{ task.started_at|date:"M j, Y · g:i A"|default:"—" }}</dd></div>
                 <div><dt>Completed</dt><dd>{{ task.completed_at|date:"M j, Y · g:i A"|default:"—" }}</dd></div>
             </dl>
+            {% if assignees|length > 1 %}
+                <div class="task-team">
+                    <h2>Assigned interns</h2>
+                    {% for assignment in assignees %}
+                        <a href="{% url 'tasks:detail' assignment.pk %}" {% if assignment.pk == task.pk %}aria-current="page"{% endif %}>
+                            {{ assignment.intern.get_full_name|default:assignment.intern.username }}
+                            <span class="report-status" data-task-status="{{ assignment.status }}">{{ assignment.get_status_display }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if task.subtasks and role != 'intern' %}
+                <h2>Subtasks · {{ task.finished_subtasks }}/{{ task.subtasks|length }}</h2>
+                <ul class="task-summary-list">
+                    {% for item in task.subtasks %}
+                        <li><span>{{ item.title }}</span>
+                            {% if item.done %}<span class="report-status" data-task-status="completed">Completed</span>
+                            {% else %}<span class="report-status" data-task-status="pending">Pending</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
         </article>
+        {% if role == 'intern' %}
         <section class="panel report-content-card" id="task-update">
-            {% if role == 'intern' %}
                 <h2>Update progress</h2>
                 <form class="report-review-form" method="post" enctype="multipart/form-data" action="{% url 'tasks:update_status' task.pk %}">
-            {% else %}
-                <h2>Task feedback</h2>
-                <form class="report-review-form" method="post" action="{% url 'tasks:feedback' task.pk %}">
-            {% endif %}
                 {% csrf_token %}
                 {{ form.non_field_errors }}
                 {% for field in form %}
+                    {% if field.name == 'finished' %}
+                        <fieldset class="task-checklist">
+                            <legend>Subtasks · {{ task.finished_subtasks }}/{{ task.subtasks|length }}</legend>
+                            <div class="assignment-options">
+                                {% for option in field %}<label>{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% endfor %}
+                            </div>
+                            {{ field.errors }}
+                        </fieldset>
+                    {% else %}
                     <div class="report-field task-field-{{ field.name }}">
                         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                         {{ field }}
@@ -45,19 +72,24 @@
                         {% elif field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
                         {{ field.errors }}
                     </div>
+                    {% endif %}
                 {% endfor %}
                 <div class="report-form-actions">
                     <a class="button button-quiet" href="{% url 'tasks:home' %}">Back</a>
-                    <button class="button">{% if role == 'intern' %}Save progress{% else %}Post feedback{% endif %}</button>
+                    <button class="button">Save progress</button>
                 </div>
             </form>
         </section>
+        {% endif %}
     </div>
     <section class="panel report-content-card task-history">
-        <h2>Activity history</h2>
+        <h2>Comments and activity</h2>
+        {% if role != 'intern' %}
+            {% include "tasks/comment_form.html" %}
+        {% endif %}
         <ul class="review-event-list">
             {% for entry in activity %}
-                <li>
+                <li id="activity-{{ entry.pk }}">
                     <strong>{{ entry.get_kind_display }}{% if entry.status %} · {{ entry.get_status_display }}{% endif %}</strong>
                     <span>{% firstof entry.actor.get_full_name entry.actor.username "—" %} · {{ entry.created_at|date:"M j, Y · g:i A" }}</span>
                     {% if entry.remarks %}<p>{{ entry.remarks|linebreaksbr }}</p>{% endif %}
@@ -69,6 +101,19 @@
                             {{ attachment.filename }}
                         </a>
                     {% endfor %}
+                    {% for reply in entry.replies.all %}
+                        <div class="task-reply" id="activity-{{ reply.pk }}">
+                            <strong>{% firstof reply.actor.get_full_name reply.actor.username "Former user" %}</strong>
+                            <span>{{ reply.created_at|date:"M j, Y · g:i A" }}</span>
+                            <p>{{ reply.remarks|linebreaksbr }}</p>
+                        </div>
+                    {% endfor %}
+                    {% if role != 'intern' and entry.kind == 'progress' and entry.actor_id == task.intern_id %}
+                        <details class="task-reply-editor" {% if update_id == entry.pk %}open{% endif %}>
+                            <summary>Reply</summary>
+                            {% include "tasks/comment_form.html" with parent=entry %}
+                        </details>
+                    {% endif %}
                 </li>
             {% empty %}<li>No activity recorded yet.</li>{% endfor %}
         </ul>

@@ -34,8 +34,15 @@
                     </div>
                 {% endif %}
                 {% if managed_user %}
-                    <label class="account-active-option" for="{{ form.is_active.id_for_label }}">
-                        {{ form.is_active }}<span><strong>Account is active</strong><small>Inactive accounts cannot sign in.</small></span>
+                    <label class="account-active-option account-status-switch" for="{{ form.is_active.id_for_label }}">
+                        <span><strong>Account status</strong><small id="account-status-help">Inactive accounts cannot sign in.</small></span>
+                        <span class="resource-publish-switch">
+                            {{ form.is_active }}
+                            <span class="resource-publish-track" aria-hidden="true">
+                                <span class="resource-publish-on">Active</span>
+                                <span class="resource-publish-off">Inactive</span>
+                            </span>
+                        </span>
                     </label>
                     {{ form.is_active.errors }}
                 {% endif %}

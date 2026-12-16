@@ -2,24 +2,37 @@
 {% block title %}{{ rotation.name }} | Intern Schedule{% endblock %}
 {% block body_class %} schedule-workspace{% endblock %}
 {% block content %}
-<section class="reporting-page">
-    <header class="reporting-heading"><div><h1>{{ rotation.name }}</h1><p>{{ rotation.starts_on|date:"M j, Y" }} – {{ rotation.ends_on|date:"M j, Y"|default:"Ongoing" }} · {{ rotation.weeks }} week{{ rotation.weeks|pluralize }} per cycle{% if rotation.archived_on %} · Archives from {{ rotation.archived_on|date:"M j, Y" }}{% endif %}</p></div>
-        <div class="report-heading-actions"><a class="button button-quiet" href="{% url 'scheduling:home' %}?tab=rotations">Back to rotations</a><a class="button" href="{% url 'scheduling:edit_rotation' rotation.pk %}">Edit future pattern</a></div>
+<section class="reporting-page rotation-summary">
+    <header class="panel reporting-heading"><div><h1>{{ rotation.name }}</h1><p>{{ rotation.starts_on|date:"M j, Y" }} – {{ rotation.ends_on|date:"M j, Y"|default:"Ongoing" }} · {{ rotation.weeks }} week{{ rotation.weeks|pluralize }} per cycle{% if rotation.archived_on %} · Archives from {{ rotation.archived_on|date:"M j, Y" }}{% endif %}</p></div>
+        <div class="report-heading-actions"><a class="button rotation-secondary" href="{% url 'scheduling:home' %}?tab=rotations">Back to rotations</a><a class="button" href="{% url 'scheduling:edit_rotation' rotation.pk %}">Revise rotation</a></div>
     </header>
     <section class="panel reporting-table-card">
-        <header class="report-section-heading"><h2>Schedule pattern</h2></header>
+        <header class="report-section-heading"><h2>Weekly pattern</h2></header>
         <div class="reporting-table-scroll"><table class="reporting-table">
             <thead><tr><th scope="col">Week</th><th scope="col">Day</th><th scope="col">Availability</th><th scope="col">Hours</th><th scope="col">Split</th></tr></thead>
             <tbody>{% for day in rotation.days.all %}<tr><td>{{ day.week }}</td><td>{{ day.get_weekday_display }}</td><td>{{ day.get_availability_display }}</td><td>{% if day.starts_at %}{{ day.starts_at|time:"H:i" }}–{{ day.ends_at|time:"H:i" }}{% else %}—{% endif %}</td><td>{{ day.split_at|time:"H:i"|default:"—" }}</td></tr>
             {% empty %}<tr><td colspan="5" class="report-empty">No schedule days configured.</td></tr>{% endfor %}</tbody>
         </table></div>
-        {% if rotation.holidays.all %}<p>Holidays: {% for holiday in rotation.holidays.all %}{{ holiday.date|date:"M j, Y" }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+        {% include "scheduling/rotation_holidays.html" %}
     </section>
     <section class="panel reporting-table-card">
-        <header class="report-section-heading"><h2>Assigned interns</h2></header>
-        <ul class="review-event-list">{% for assignment in rotation.rotationassignment_set.all %}
-            <li>{{ assignment.intern.get_full_name|default:assignment.intern.username }}{% if assignment.group %} · {{ assignment.group.name }}{% endif %} · From {{ assignment.effective_on|date:"M j, Y" }}</li>
-        {% empty %}<li>No interns assigned.</li>{% endfor %}</ul>
+        <header class="report-section-heading"><h2>Assigned interns ({{ assignments|length }})</h2></header>
+        <div class="reporting-table-scroll">
+            <table class="reporting-table">
+                <thead><tr><th>Intern</th><th>Group</th><th>Effective from</th></tr></thead>
+                <tbody>
+                    {% for assignment in assignments %}
+                        <tr>
+                            <td><strong>{{ assignment.intern.get_full_name|default:assignment.intern.username }}</strong></td>
+                            <td>{{ assignment.group.name|default:"—" }}</td>
+                            <td>{{ assignment.effective_on|date:"M j, Y" }}</td>
+                        </tr>
+                    {% empty %}<tr><td colspan="3" class="report-empty">No interns assigned.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <div class="rotation-controls">
         {% with last_day=rotation.repetition_stop_date %}
             {% if last_day %}
                 <form id="stop-repetition" class="stop-repetition" method="post" action="{% url 'scheduling:stop_repetition' rotation.pk %}">
@@ -35,9 +48,9 @@
         {% endwith %}
         {% if not rotation.archived_on %}
             <form id="archive-rotation" method="post" action="{% url 'scheduling:archive_rotation' rotation.pk %}" class="report-form-actions">{% csrf_token %}
-                <button class="button button-quiet">Archive starting tomorrow</button>
+                <button class="button rotation-secondary">Archive starting tomorrow</button>
             </form>
         {% endif %}
-    </section>
+    </div>
 </section>
 {% endblock %}

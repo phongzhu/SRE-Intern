@@ -1,0 +1,6 @@
+{% if holidays %}
+<div class="rotation-holidays">
+    <strong>Holidays · No working hours</strong>
+    {% for day in holidays %}<time class="rotation-holiday" datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"D, M j, Y" }}</time>{% endfor %}
+</div>
+{% endif %}

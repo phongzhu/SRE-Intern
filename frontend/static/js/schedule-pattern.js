@@ -147,3 +147,41 @@
     for (const element of [start, end, list]) element.addEventListener('input', updateDates);
     updateDates();
 })();
+
+(() => {
+    const form = document.querySelector('.rotation-editor');
+    if (!form) return;
+    const preview = form.querySelector('.rotation-preview');
+    const save = form.querySelector('button[value="save"]');
+    if (preview && save) {
+        preview.focus({preventScroll: true});
+        preview.scrollIntoView({block: 'start'});
+        function invalidatePreview() {
+            preview.hidden = true;
+            save.hidden = save.disabled = true;
+            form.querySelector('button[value="preview"]').classList.remove('button-quiet');
+        }
+        form.addEventListener('input', invalidatePreview);
+        form.addEventListener('change', invalidatePreview);
+        form.addEventListener('click', event => {
+            if (event.target.closest('[data-copy-week], [data-remove-date]')) invalidatePreview();
+        });
+    }
+    let saving = false;
+    form.addEventListener('submit', event => {
+        if (saving) {
+            event.preventDefault();
+        } else if (event.submitter === save && save) {
+            saving = true;
+            save.textContent = 'Saving…';
+            save.setAttribute('aria-busy', 'true');
+        }
+    });
+    window.addEventListener('pageshow', () => {
+        if (saving) {
+            saving = false;
+            save.textContent = 'Save rotation';
+            save.removeAttribute('aria-busy');
+        }
+    });
+})();

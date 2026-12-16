@@ -25,7 +25,7 @@
     const person=r=>people.find(p=>p.id===r.owner);
     const visible=()=>state.rows.filter(r=>person(r) && (intern || r.status!=='Draft'));
     const latest=(a,b)=>b.updated.localeCompare(a.updated);
-    const title=r=>r.type==='technical'?r.title || 'Untitled report':r.type==='weekly'?'Weekly Activity Report · Week '+(r.number||'—'):'Daily Report · Day '+(r.number||'—');
+    const title=r=>r.type==='technical'?r.title || 'Untitled report':r.type==='weekly'?'Weekly Activity Report · WAR #'+(r.number||'—'):'Daily Report · Day '+(r.number||'—');
     const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
     const fmt=date=>date?new Date(date+'T00:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):'—';
     const period=r=>fmt(r.start)+(r.end && r.end!==r.start?' – '+fmt(r.end):'');
@@ -88,7 +88,7 @@
             (!type||r.type===type) && (!f.owner||r.owner===f.owner) && (!f.batch||person(r).batch===f.batch) &&
             (!f.category||r.category===f.category) && (!f.status||r.status===f.status) &&
             (!f.start||r.end>=f.start) && (!f.end||r.start<=f.end) &&
-            (!f.q||[person(r).name,title(r),r.category,r.activities,r.experience,r.objective,r.description,r.task,r.start].join(' ').toLowerCase().includes(f.q.trim().toLowerCase()))
+            (!f.q||[person(r).name,title(r),r.category,r.activities,r.experience,r.pending,r.problems,r.artifacts,r.objective,r.description,r.task,r.start].join(' ').toLowerCase().includes(f.q.trim().toLowerCase()))
         );
         return rows.sort({'Newest period':(a,b)=>b.start.localeCompare(a.start),'Oldest period':(a,b)=>a.start.localeCompare(b.start),
             'Title A–Z':(a,b)=>title(a).localeCompare(title(b))}[f.sort]||latest);
@@ -170,17 +170,21 @@
             select('shift','Assigned shift',['8 AM – 5 PM','9 AM – 6 PM','10 AM – 7 PM','2 PM – 11 PM','10 PM – 7 AM'],r.shift)+
             input('hours','Reported working hours',r.hours,'number','required min="0" max="24" step=".25"')+task+
             area('activities','Activities performed',r.activities)+problems;
-        else if(weekly) fields=input('company','Company name',r.company)+input('number','Week number',r.number,'number','required min="1"')+dates+
-            area('experience','Describe your internship experience this week',r.experience)+
-            `<div class="rp-line rp-wide"><small>Import submitted entries for these dates, then edit the text below.</small>${btn('import','Import Daily Reports')}</div>`+
-            area('activities','Daily activities',r.activities)+problems;
+        else if(weekly) fields=input('number','WAR number',r.number,'number','required min="1"')+
+            input('author','Name of intern',name,'text','readonly')+dates+
+            area('experience','Experience',r.experience)+
+            `<div class="rp-line rp-wide"><small>Import daily activities, then keep only finished tasks.</small>${btn('import','Import Daily Reports')}</div>`+
+            area('activities','Tasks finished',r.activities)+
+            area('pending','Pending tasks',r.pending,false)+
+            area('problems','Challenges encountered',r.problems,false)+
+            area('artifacts','Artifacts',r.artifacts,false);
         else fields=input('title','Report title',r.title,'text','required maxlength="160"')+select('category','Report category',categories,r.category)+
             dates+task+(r.upload?area('description','Short description',r.description):area('objective','Objective',r.objective)+area('method','Procedure or methodology',r.method)+
             problems+area('results','Results and findings',r.results)+area('conclusion','Conclusion and recommendations',r.conclusion));
         main.innerHTML=`<div>${link(tab,'← Back to reports')}</div><form id="rp-editor" class="panel reporting-table-card" novalidate>
             <header class="report-section-heading"><div><h1>${heading}</h1><p>${daily?'Include all shift activities in one entry. No approval is required.':weekly?'One WAR per reporting week, Monday through Sunday.':'Use sample information for this prototype.'}</p></div></header>
-            <div class="report-form-grid">${input('author','Intern name',name,'text','readonly')}${fields}
-                <div class="rp-wide"><label>${r.upload?'Report file · PDF, Word, Excel or PowerPoint':'Supporting attachments (optional)'}
+            <div class="report-form-grid">${weekly?'':input('author','Intern name',name,'text','readonly')}${fields}
+                <div class="rp-wide"><label>${weekly?'Artifact files (optional)':r.upload?'Report file · PDF, Word, Excel or PowerPoint':'Supporting attachments (optional)'}
                 <input name="attachment" type="file" ${r.upload?'accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"':'multiple'}></label>
                 <small>Only file names are kept for this demo. Files stay on your device.</small>
                 <div id="rp-files"></div></div>
@@ -191,7 +195,6 @@
         const form=$('editor');
         const el=form.elements;
         if(weekly) {
-            el.company.required=true;
             if(r.id) {
                 el.start.min=el.end.min=monday(r.start);
                 el.start.max=el.end.max=day(6,monday(r.start));
@@ -230,7 +233,7 @@
         const field=$('editor').elements.activities;
         const text=entries.map(r=>r.start+' · '+r.activities).join('\n');
         const apply=()=>{field.value=text;field.setCustomValidity('');field.focus();toast('Daily activities imported. Review before submitting.');};
-        if(field.value.trim()) confirmAction('Replace daily activities?','Importing replaces the activity text in this weekly report.','Import',apply);
+        if(field.value.trim()) confirmAction('Replace finished tasks?','Importing replaces the text under Tasks finished.','Import',apply);
         else apply();
     }
     function saveReport(draft) {
@@ -276,11 +279,31 @@
     const labels={company:'Company name',number:'Week number',shift:'Assigned shift',hours:'Reported hours',category:'Category',
         task:'Related task',experience:'Internship experience',activities:'Activities',description:'Short description',
         objective:'Objective',method:'Procedure or methodology',problems:'Problems encountered',results:'Results and findings',conclusion:'Conclusion and recommendations'};
+    function weeklyDocument(r) {
+        const sections=[
+            ['Experience',r.experience],['Tasks finished',r.activities],
+            ['Pending tasks',r.pending],['Challenges encountered',r.problems],['Artifacts',r.artifacts]
+        ];
+        const files=r.files||[];
+        return `<article class="rp-paper rp-war">
+            <header><h2>Weekly Activity Report</h2>
+                <dl><div><dt>WAR number</dt><dd>${esc(r.number||'—')}</dd></div>
+                    <div><dt>Name of intern</dt><dd>${esc(person(r).name)}</dd></div>
+                    <div><dt>Date range</dt><dd>${period(r)}</dd></div></dl>
+            </header>
+            ${sections.map(([label,value])=>{
+                const attachments=label==='Artifacts' && files.length
+                    ? `<ul>${files.map(file=>`<li>${esc(file)}</li>`).join('')}</ul>` : '';
+                return `<section><h3>${label}</h3>${value||!attachments?`<p>${esc(value||'—')}</p>`:''}${attachments}</section>`;
+            }).join('')}
+        </article>`;
+    }
     function documentView(r) {
+        if(r.type==='weekly') return weeklyDocument(r);
         const fields=Object.entries(labels).filter(([key])=>r[key]!==undefined && r[key]!=='' && key!=='number');
         return `<article class="rp-paper"><header><small>${esc(r.company||'eTap Inc.')} · Batch ${person(r).batch}</small>
             <h2>${esc(title(r))}</h2><strong>${esc(person(r).name)}</strong> · ${period(r)}</header>
-            ${fields.filter(([key])=>key!=='company').map(([key,label])=>`<section><h3>${key==='activities'&&r.type==='weekly'?'Daily activities':label}</h3><p>${esc(r[key])}</p></section>`).join('')}
+            ${fields.filter(([key])=>key!=='company').map(([key,label])=>`<section><h3>${label}</h3><p>${esc(r[key])}</p></section>`).join('')}
             ${r.files.length?`<section><h3>Attachments</h3>${r.files.map(f=>`<details><summary>${esc(f)}</summary><p>Simulated attachment · ${esc(f.split('.').pop().toUpperCase())}</p><p>${esc(r.description||r.results||r.activities||'Supporting document')} </p><small>File contents are unavailable in this prototype.</small></details>`).join('')}</section>`:''}</article>`;
     }
     function preview() {

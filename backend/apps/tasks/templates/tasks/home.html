@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'js/task-subtasks.js' %}" defer></script><script src="{% static 'js/task-filters.js' %}?v=type-list-2" defer></script>{% endblock %}
 {% block title %}Task Management | SRE Intern Portal{% endblock %}
 {% block body_class %} task-workspace{% endblock %}
 {% block page_loader %}{% endblock %}
@@ -8,65 +10,143 @@
         {% for label, count in totals %}<div class="report-metric"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% endfor %}
     </div>
     <section class="panel reporting-table-card">
-        <form class="report-filters" method="get" role="search" aria-label="Find tasks">
-            <label>Search tasks<input type="search" name="q" value="{{ query }}" placeholder="Title or description"></label>
+        <form class="report-filters" method="get" role="search" aria-label="Find tasks" id="task-filters"
+              hx-get="{% url 'tasks:home' %}" hx-trigger="submit, change, input delay:250ms from:#task-query"
+              hx-select="#task-results" hx-target="#task-results" hx-swap="outerHTML"
+              hx-sync="this:replace" hx-replace-url="true">
+            <label>Search tasks<input id="task-query" type="search" name="q" value="{{ query }}" placeholder="Title or description"></label>
             {% if interns is not None %}<label>Intern<select name="intern"><option value="">All interns</option>{% for intern in interns %}<option value="{{ intern.pk }}" {% if request.GET.intern == intern.pk|stringformat:"s" %}selected{% endif %}>{{ intern.get_full_name|default:intern.username }}</option>{% endfor %}</select></label>{% endif %}
             <label>Type<select name="kind"><option value="">All types</option>{% for value, label in kinds %}<option value="{{ value }}" {% if request.GET.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-            <label>Priority<select name="priority"><option value="">All priorities</option>{% for value, label in priorities %}<option value="{{ value }}" {% if request.GET.priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-            <label>Work date<input type="date" name="work_date" value="{{ request.GET.work_date }}"></label>
+            <label>Date given<input type="date" name="work_date" value="{{ request.GET.work_date }}"></label>
             <label>Status<select name="status"><option value="">All statuses</option>{% for value, label in statuses %}<option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
             <div class="task-filter-actions">
-                <button class="button button-quiet">Apply filters</button>
                 <a class="button button-quiet" href="{% url 'tasks:home' %}">Clear</a>
                 {% if role == 'intern' %}
-                    <a class="button" href="{% url 'tasks:log' %}">Log ad hoc task</a>
+                    <a class="button" href="{% url 'tasks:log' %}">Log task</a>
                 {% else %}
+                    <button type="button" class="button button-quiet" style="border-color:var(--line)" id="view-task-types">View types</button>
                     <a class="button" href="{% url 'tasks:assign' %}">Add task</a>
                 {% endif %}
             </div>
         </form>
-        <div class="reporting-table-scroll task-table-scroll" role="region" aria-label="Task list" tabindex="0">
-            <table class="reporting-table uniform-table-pills">
-                <thead><tr><th scope="col">Task</th><th scope="col">Intern</th><th scope="col">Work date / due</th><th scope="col">Type</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Assigned by</th><th scope="col">Actions</th></tr></thead>
-                <tbody>
-                    {% for task in page %}
-                        <tr>
-                            <td><strong>{{ task.title }}</strong><small>{{ task.source_label }}</small></td>
-                            <td>{{ task.intern.get_full_name|default:task.intern.username }}</td>
-                            <td>{{ task.work_date|date:"M j, Y" }}{% if task.due_date %}<small>Due {{ task.due_date|date:"M j, Y" }}</small>{% endif %}</td>
-                            <td>{{ task.get_kind_display }}</td><td>{{ task.get_priority_display }}</td>
-                            <td><span class="report-status">{{ task.get_status_display }}</span></td>
-                            <td>{{ task.created_by.get_full_name|default:task.created_by.username|default:"—" }}</td>
-                            <td>
-                                <div class="task-row-actions">
-                                    <a href="{% url 'tasks:detail' task.pk %}" title="View details" aria-label="View details for {{ task.title }}">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                                    </a>
-                                    {% if role != 'intern' %}
-                                        <a href="{% url 'tasks:edit' task.pk %}" title="Edit task" aria-label="Edit task {{ task.title }}">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12a2.83 2.83 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4"/></svg>
-                                        </a>
-                                    {% else %}
-                                        <a href="{% url 'tasks:detail' task.pk %}#task-update" title="Update status" aria-label="Update status for {{ task.title }}">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-                                        </a>
+        <div id="task-results" aria-live="polite" style="min-width:0">
+            <div class="reporting-table-scroll task-table-scroll" role="region" aria-label="Task list" tabindex="0">
+                <table class="reporting-table uniform-table-pills">
+                    <thead><tr><th scope="col">Task</th><th scope="col">Assigned intern</th><th scope="col">Date given</th><th scope="col">Start date</th><th scope="col">End date</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Assigned by</th><th scope="col">Actions</th></tr></thead>
+                    <tbody>
+                        {% for task in page %}
+                            <tr>
+                                <td>
+                                    <strong>{{ task.title }}</strong>
+                                    <small>{{ task.source_label }}</small>
+                                    {% if task.subtasks %}
+                                        <button class="subtask-toggle" type="button" aria-label="{{ task.finished_subtasks }} of {{ task.subtasks|length }} subtasks completed for {{ task.title }}" aria-expanded="false" aria-controls="subtasks-{{ task.pk }}">
+                                            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+                                            {{ task.finished_subtasks }}/{{ task.subtasks|length }} subtasks
+                                        </button>
                                     {% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr><td colspan="8" class="report-empty">{% if query or request.GET.status or request.GET.intern or request.GET.kind or request.GET.priority or request.GET.work_date %}No tasks match these filters.{% elif role == 'intern' %}No tasks have been assigned to you yet.{% else %}No tasks have been assigned yet.{% endif %}</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                                </td>
+                                <td>
+                                    {{ task.intern.get_full_name|default:task.intern.username }}
+                                    {% if task.assignees|length > 1 %}
+                                        <details class="task-assignees">
+                                            <summary><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" fill="none" stroke-width="2"/></svg>+{{ task.assignees|length|add:"-1" }} more</summary>
+                                            {% for assignment in task.assignees %}
+                                                    <a href="{% url 'tasks:detail' assignment.pk %}">{{ assignment.intern.get_full_name|default:assignment.intern.username }} · {{ assignment.get_status_display }}</a>
+                                            {% endfor %}
+                                        </details>
+                                    {% endif %}
+                                </td>
+                                <td>{{ task.work_date|date:"M j, Y" }}</td>
+                                <td>{{ task.start_date|date:"M j, Y" }}{% if task.start_time %}<small>{{ task.start_time|time:"g:i A" }}</small>{% endif %}</td>
+                                <td>{{ task.due_date|date:"M j, Y"|default:"—" }}{% if task.end_time %}<small>{{ task.end_time|time:"g:i A" }}</small>{% endif %}</td>
+                                <td>{{ task.get_kind_display }}</td>
+                                <td><span class="report-status" data-task-status="{{ task.status }}">{{ task.get_status_display }}</span></td>
+                                <td>{% firstof task.created_by.get_full_name task.created_by.username "—" %}</td>
+                                <td>
+                                    <div class="task-row-actions">
+                                        <a href="{% url 'tasks:detail' task.pk %}" title="View details" aria-label="View details for {{ task.title }}">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>View</span>
+                                        </a>
+                                        {% if role != 'intern' %}
+                                            <a href="{% url 'tasks:edit' task.pk %}" title="Edit task" aria-label="Edit task {{ task.title }}">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12a2.83 2.83 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4"/></svg><span>Edit</span>
+                                            </a>
+                                        {% else %}
+                                            <a href="{% url 'tasks:detail' task.pk %}#task-update" title="Update status" aria-label="Update status for {{ task.title }}">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Update</span>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% if task.subtasks %}
+                                <tr id="subtasks-{{ task.pk }}" class="subtask-panel" hidden>
+                                    <td colspan="9">
+                                        <ul aria-label="Subtasks for {{ task.title }}">
+                                            {% for item in task.subtasks %}
+                                                <li class="subtask-item{% if item.done %} is-complete{% endif %}">
+                                                    <span class="subtask-index" aria-hidden="true">
+                                                        {% if item.done %}
+                                                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>
+                                                        {% else %}{{ forloop.counter }}{% endif %}
+                                                    </span>
+                                                    <div>
+                                                        <span>{{ item.title }}</span>
+                                                        <small>{% if item.done %}Completed{% else %}Pending{% endif %}</small>
+                                                    </div>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% empty %}
+                            <tr><td colspan="9" class="report-empty">{% if query or request.GET.status or request.GET.intern or request.GET.kind or request.GET.work_date %}No tasks match these filters.{% elif role == 'intern' %}No tasks have been assigned to you yet.{% else %}No tasks have been assigned yet.{% endif %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if page.has_other_pages %}
+                <nav class="report-pagination" aria-label="Task pages">
+                    {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+                    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+                    {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+                </nav>
+            {% endif %}
         </div>
-        {% if page.has_other_pages %}
-            <nav class="report-pagination" aria-label="Task pages">
-                {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
-                <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-                {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
-            </nav>
-        {% endif %}
     </section>
 </section>
+{% if role != 'intern' %}
+<dialog class="resource-type-dialog" id="task-type-dialog" aria-labelledby="task-type-heading">
+    <form method="post" action="{% url 'tasks:create_type' %}" data-edit="{% url 'tasks:edit_type' %}" data-delete="{% url 'tasks:delete_type' %}">
+        {% csrf_token %}
+        <header class="resource-type-dialog-header">
+            <h2 id="task-type-heading">Task types</h2>
+            <button type="button" class="resource-type-dialog-close" aria-label="Close">&times;</button>
+        </header>
+        <template id="task-type-row">
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1.5"/></svg>
+                <strong></strong>
+                <button type="button" data-action="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg>Edit</button>
+                <button type="button" data-action="delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>Delete</button>
+            </li>
+        </template>
+        <ul id="type-list" aria-label="Saved task types"></ul>
+        <p id="type-confirm" hidden></p>
+        <div id="type-field" hidden>
+            <div class="report-field">
+                <label for="task-type-name">Type name</label>
+                <input id="task-type-name" name="name" maxlength="60" placeholder="e.g. Monitoring" required disabled>
+            </div>
+        </div>
+        <p class="resource-type-dialog-error" role="alert" hidden></p>
+        <div class="resource-type-dialog-actions">
+            <button type="button" class="button button-quiet" id="type-back">Close</button>
+            <button type="submit" class="button">+ Add type</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
 {% endblock %}

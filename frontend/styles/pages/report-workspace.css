@@ -136,3 +136,15 @@
         #reports .report-pagination { flex-wrap:wrap; justify-content:center; }
     }
 }
+
+@layer components {
+    .rp-war { overflow-wrap: anywhere; container-type: inline-size; }
+    .rp-war dl { display: grid; gap: .85rem; margin: 1rem 0 0; }
+    .rp-war dt { font-size: .75rem; color: var(--muted); }
+    .rp-war dd { margin: .25rem 0 0; font-weight: 600; color: var(--heading); }
+    .rp-war section + section { border-top: 1px solid var(--line); margin-top: 1rem; }
+    .rp-war ul { margin: .5rem 0 0; padding-inline-start: 1.25rem; list-style: disc; }
+    @container (min-width: 34rem) {
+        .rp-war dl { grid-template-columns: 1fr 1.5fr 2fr; }
+    }
+}

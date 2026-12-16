@@ -1,0 +1,9 @@
+<form class="task-comment-form report-field" method="post"
+      action="{% if parent %}{% url 'tasks:reply' task.pk parent.pk %}{% else %}{% url 'tasks:comment' task.pk %}{% endif %}">
+    {% csrf_token %}
+    <textarea name="remarks" rows="2" maxlength="3000" required
+              aria-label="{% if parent %}Reply to update from {{ parent.created_at|date:'M j, Y · g:i A' }}{% else %}Task comment{% endif %}"
+              placeholder="{% if parent %}Write a reply…{% else %}Add a comment…{% endif %}">{% if update_id == parent.pk %}{{ form.remarks.value|default_if_none:'' }}{% endif %}</textarea>
+    {% if update_id == parent.pk %}{{ form.remarks.errors }}{% endif %}
+    <button class="button">{% if parent %}Post reply{% else %}Post comment{% endif %}</button>
+</form>

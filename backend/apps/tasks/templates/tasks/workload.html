@@ -5,8 +5,8 @@
             {% for task in intern.open_tasks %}
                 <li>
                     <a href="{% url 'tasks:detail' task.pk %}" target="_blank" rel="noopener">{{ task.title }}</a>
-                    <p>{{ task.get_status_display }} · {{ task.get_priority_display }} priority</p>
-                    <p>{% if task.due_date %}Due {{ task.due_date|date:"M j, Y" }}{% else %}Work date {{ task.work_date|date:"M j, Y" }}{% endif %}</p>
+                    <span class="report-status" data-task-status="{{ task.status }}">{{ task.get_status_display }}</span>
+                    <p>Start {{ task.start_date|date:"M j, Y" }}{% if task.start_time %} · {{ task.start_time|time:"g:i A" }}{% endif %}{% if task.due_date %} · End {{ task.due_date|date:"M j, Y" }}{% if task.end_time %} · {{ task.end_time|time:"g:i A" }}{% endif %}{% endif %}</p>
                 </li>
             {% empty %}
                 <li>No open tasks.</li>

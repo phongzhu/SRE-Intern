@@ -1,0 +1,15 @@
+<div class="dashboard-panel-heading">
+    <span class="muted">{{ open_task_count }} open task{{ open_task_count|pluralize }}</span>
+    <a class="dashboard-panel-link" href="{% url 'tasks:home' %}">View all tasks →</a>
+</div>
+{% for task in preview_tasks %}
+    <a class="task-preview-row" href="{% url 'tasks:detail' task.pk %}">
+        <div>
+            <strong>{{ task.title }}</strong>
+            <small>Start {{ task.start_date|date:"M j, Y" }} {{ task.start_time|time:"g:i A" }}{% if task.due_date %} · End {{ task.due_date|date:"M j, Y" }} {{ task.end_time|time:"g:i A" }}{% endif %}{% if task.subtasks %} · {{ task.finished_subtasks }}/{{ task.subtasks|length }} subtasks{% endif %}</small>
+        </div>
+        <span class="report-status" data-task-status="{{ task.status }}">{{ task.get_status_display }}</span>
+    </a>
+{% empty %}
+    <p class="dashboard-empty">No open tasks.</p>
+{% endfor %}
