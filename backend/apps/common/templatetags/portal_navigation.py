@@ -19,9 +19,6 @@ PAGES = {
     'notifications': {'compose': 'Compose', 'edit_announcement': 'Edit announcement'},
     'reporting': {
         'observation_create': 'Record observation', 'observation_detail': 'Observation details',
-        'weekly_create': 'Submit weekly report', 'weekly_detail': 'Weekly report',
-        'daily': 'Daily reports', 'daily_detail': 'Daily report details',
-        'weekly_history': 'Revision history', 'export_pdf': 'Report exports',
     },
     'resources': {'create': 'Add resource', 'edit': 'Edit resource', 'detail': 'Resource details', 'manage_types': 'Manage types', 'remove_type': 'Remove type'},
     'sandbox': {'environment_detail': 'Environment details'},
@@ -32,7 +29,6 @@ PAGES = {
 TABS = {
     'scheduling': {'rotations': 'Manage Rotations', 'team': 'Team Schedule', 'requests': 'Requests', 'history': 'Request history'},
     'notifications': {'announcements': 'Announcements', 'sent': 'Sent messages', 'email': 'Email delivery'},
-    'reporting': {'observations': 'Monitoring observations', 'weekly': 'Weekly reports', 'exports': 'Report exports'},
     'sandbox': {'environments': 'Environments', 'assignments': 'Assignments', 'exercises': 'Exercises'},
 }
 

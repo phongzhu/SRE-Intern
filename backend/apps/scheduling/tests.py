@@ -284,10 +284,13 @@ class ScheduleTests(TestCase):
         from .models import ScheduleOverride
         ScheduleOverride.objects.create(intern=self.intern, date=today, availability=Availability.OFF)
         self.client.force_login(self.intern)
-        url = reverse('reporting:daily')
-        self.assertContains(self.client.get(url), 'No daily report is expected today.')
-        self.client.post(url, {'notes': 'Unexpected submission'})
-        self.assertFalse(self.intern.daily_reports.exists())
+        self.assertTrue(self.client.get(reverse('reporting:data')).json()['dayOff'])
+        response = self.client.post(reverse('reporting:save'), {
+            'type': 'daily', 'intent': 'submit', 'start': today.isoformat(), 'number': 1, 'shift': '8 AM – 5 PM',
+            'hours': 8, 'activities': 'Unexpected submission',
+        })
+        self.assertContains(response, 'No daily report is expected', status_code=409)
+        self.assertFalse(self.intern.reports.exists())
 
     def test_revise_future_assignment_on_same_monday(self):
         self.client.force_login(self.admin)

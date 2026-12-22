@@ -125,3 +125,4 @@ class WeeklyReportReview(models.Model):
         ordering = ('-created_at',)
 
 from .daily import DailyReport  # noqa: F401
+from .report import Report, ReportEvent, ReportFile  # noqa: F401

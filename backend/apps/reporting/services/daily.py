@@ -20,11 +20,12 @@ def snapshot(intern, day, kind):
         })
     return result
 
-def weekly_accomplishments(intern, start, end):
-    completed = {}
-    reports = DailyReport.objects.filter(intern=intern, kind=DailyReport.Kind.EOD, date__range=(start, end))
-    for report in reports.order_by('date'):
-        for row in report.task_snapshot:
-            if row['status'] == 'completed':
-                completed[row['id']] = row
-    return list(completed.values())
+
+def task_activity(intern, day):
+    """Describe the task progress an intern recorded on one day, one line per task."""
+    lines = []
+    for row in snapshot(intern, day, DailyReport.Kind.EOD):
+        notes = [value for update in reversed(row['updates']) for value in update.values() if value]
+        if notes or row['status'] == 'completed':
+            lines.append(' · '.join([f"{row['title']} ({row['status_label']})", *notes]))
+    return '\n'.join(lines)
