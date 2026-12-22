@@ -1,5 +1,6 @@
 from django.core.exceptions import PermissionDenied
 
+from apps.accounts.roles import INTERN, MENTOR
 from apps.common.permissions import is_portal_admin
 
 
@@ -12,6 +13,12 @@ def require_intern(user):
         raise PermissionDenied
 
 
-def require_report_access(user, owner_id):
-    if not (is_portal_admin(user) or (is_intern(user) and user.pk == owner_id)):
-        raise PermissionDenied
+def report_role(user):
+    """Admins and mentors review reports. Interns write them."""
+    if is_portal_admin(user):
+        return 'Admin'
+    roles = set(user.groups.values_list('name', flat=True))
+    for role in (MENTOR, INTERN):
+        if role in roles:
+            return role
+    raise PermissionDenied

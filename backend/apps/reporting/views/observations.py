@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from apps.common.permissions import is_portal_admin
 from ..forms import ObservationForm, ReviewForm
 from ..models import Observation, ReviewStatus
-from ..permissions import require_intern, require_report_access
+from ..permissions import require_intern
 from ..selectors import observation_queryset
 from ..services import review_observation, revise_observation
 

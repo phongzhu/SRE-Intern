@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Observation, ObservationReview, ObservationRevision, WeeklyReport, WeeklyReportReview, WeeklyReportRevision
+from .models import Observation, ObservationReview, ObservationRevision, Report, ReportEvent, WeeklyReport, WeeklyReportReview, WeeklyReportRevision
 
 
 class ObservationRevisionInline(admin.TabularInline):
@@ -61,6 +61,31 @@ class WeeklyReportAdmin(admin.ModelAdmin):
     search_fields = ('intern__username', 'intern__first_name', 'intern__last_name')
     readonly_fields = tuple(field.name for field in WeeklyReport._meta.fields)
     inlines = (WeeklyReportRevisionInline, WeeklyReportReviewInline)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class ReportEventInline(admin.TabularInline):
+    model = ReportEvent
+    extra = 0
+    can_delete = False
+    readonly_fields = ('actor', 'role', 'label', 'feedback', 'snapshot', 'created_at')
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Report)
+class ReportAdmin(admin.ModelAdmin):
+    list_display = ('title', 'owner', 'kind', 'status', 'start', 'updated_at')
+    list_filter = ('kind', 'status')
+    search_fields = ('owner__username', 'owner__first_name', 'owner__last_name')
+    readonly_fields = tuple(field.name for field in Report._meta.fields)
+    inlines = (ReportEventInline,)
 
     def has_add_permission(self, request):
         return False

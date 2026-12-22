@@ -97,7 +97,7 @@ class TaskAccessTests(TestCase):
         self.assertRedirects(response, reverse('tasks:detail', args=(recorded.pk,)))
         self.assertEqual(AuditEvent.objects.filter(module=AuditEvent.Module.TASKS).count(), 3)
 
-    def test_assignment_preview_and_daily_snapshot(self):
+    def test_assignment_preview_and_daily_task_import(self):
         self.client.force_login(self.admin)
         url = reverse('tasks:assign')
         calendar = self.client.get(reverse('tasks:availability'), {
@@ -112,26 +112,17 @@ class TaskAccessTests(TestCase):
         self.client.post(url, {**data, 'confirm_unscheduled': 'on'})
         task = Task.objects.get()
         self.client.force_login(self.intern)
-        daily = reverse('reporting:daily')
-        self.assertContains(self.client.get(daily), task.title)
-        self.client.post(daily, {'notes': 'Plan'})
+        self.assertIn(task.title, self.client.get(reverse('reporting:data')).json()['tasks'])
+        updates = reverse('reporting:tasks')
+        today = {'date': timezone.localdate().isoformat()}
+        self.assertEqual(self.client.get(updates, today).json()['text'], '')
         self.client.post(reverse('tasks:update_status', args=(task.pk,)), {
             'status': 'completed', 'completion_notes': 'Logs reviewed',
         })
-        self.assertContains(self.client.get(daily, {'kind': 'eod'}), 'Logs reviewed')
-        self.client.post(daily + '?kind=eod', {'notes': 'Done'})
-
-        from apps.reporting.models import DailyReport
-        from apps.reporting.services.daily import weekly_accomplishments
-        before = DailyReport.objects.get(kind='sod')
-        after = DailyReport.objects.get(kind='eod')
-        self.assertEqual(before.task_snapshot[0]['status'], 'pending')
-        self.assertEqual(after.task_snapshot[0]['status'], 'completed')
-        self.assertEqual([row['id'] for row in weekly_accomplishments(self.intern, after.date, after.date)], [task.pk])
-        pdf = self.client.get(reverse('reporting:daily_pdf', args=(after.pk,)))
-        self.assertTrue(pdf.content.startswith(b'%PDF-'))
+        text = self.client.get(updates, today).json()['text']
+        self.assertEqual(text, f'{task.title} (Completed) · Logs reviewed')
         self.client.force_login(self.other)
-        self.assertEqual(self.client.get(reverse('reporting:daily_detail', args=(after.pk,))).status_code, 404)
+        self.assertEqual(self.client.get(updates, today).json()['text'], '')
 
     def test_workload_shows_only_selected_visible_open_tasks(self):
         url = reverse('tasks:workload')

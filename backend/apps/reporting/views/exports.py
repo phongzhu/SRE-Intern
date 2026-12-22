@@ -1,92 +1,126 @@
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
-from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 
 from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
-from apps.common.permissions import is_portal_admin
-from ..forms import ExportForm
-from ..models import WeeklyReport
-from ..permissions import require_report_access
-from ..selectors import export_dataset, observation_utilization_chart
-from ..services.daily import weekly_accomplishments
-from ..services.exports import render_pdf
-from ..services.documents import render_docx
+
+from ..models import Report
+from ..permissions import report_role
+from ..selectors.reports import display_name, visible_reports
+from ..services.exports import render_pdf, render_xlsx
+from .reports import number, parse_day
+
+# Key: title, report kind (None for all) and layout.
+FORMATS = {
+    'daily': ('Daily Reports', 'daily', 'full'),
+    'consolidated': ('Consolidated Daily Reports', 'daily', 'grouped'),
+    'weekly': ('Weekly Activity Reports', 'weekly', 'full'),
+    'technical': ('Technical Reports', 'technical', 'full'),
+    'accomplishments': ('Internship Accomplishment Summary', None, 'grouped'),
+    'submissions': ('Report Submission Summary', None, 'counts'),
+}
+LABELS = {
+    'shift': 'Assigned shift', 'hours': 'Reported hours', 'category': 'Category', 'task': 'Related task',
+    'experience': 'Experience', 'activities': 'Activities', 'pending': 'Pending tasks', 'description': 'Short description',
+    'objective': 'Objective', 'method': 'Procedure or methodology', 'problems': 'Problems encountered',
+    'results': 'Results and findings', 'conclusion': 'Conclusion and recommendations', 'artifacts': 'Artifacts',
+}
+MAX_REPORTS = 200
+
+
+def label(kind, key):
+    if kind == Report.Kind.WEEKLY and key == 'activities':
+        return 'Tasks finished'
+    if kind == Report.Kind.WEEKLY and key == 'problems':
+        return 'Challenges encountered'
+    return LABELS[key]
+
+
+def summary(report):
+    content = report.content
+    return next((content[key] for key in ('activities', 'experience', 'results', 'description') if content.get(key)), '')
+
+
+def people(reports):
+    groups = {}
+    for report in reports:
+        groups.setdefault(report.owner_id, []).append(report)
+    return [
+        {
+            'name': display_name(rows[0].owner), 'reports': [{'report': row, 'summary': summary(row)} for row in rows],
+            'hours': sum(float(row.content.get('hours') or 0) for row in rows),
+            'counts': [(text, sum(row.status == value for row in rows)) for value, text in Report.Status.choices],
+        }
+        for rows in groups.values()
+    ]
 
 
 @login_required
-def export_pdf(request):
-    if not is_portal_admin(request.user):
-        raise PermissionDenied
-    form = ExportForm(request.GET or None)
-    if not request.GET:
-        return redirect(f"{reverse('reporting:home')}?tab=exports")
-    if not form.is_valid():
-        return render(request, 'reporting/admin/export.html', {'export_form': form}, status=400)
-    cleaned = form.cleaned_data
-    rows = export_dataset(
-        report_type=cleaned['report_type'],
-        intern=cleaned.get('intern'),
-        start_date=cleaned.get('start_date'),
-        end_date=cleaned.get('end_date'),
-    )
-    report_type = cleaned['report_type']
-    summary = {}
-    charts = []
-    if report_type == 'observations':
-        summary = {condition: rows.filter(condition=condition).count() for condition in ('normal', 'caution', 'critical')}
-    elif report_type == 'weekly':
-        summary = {status: rows.filter(status=status).count() for status in ('pending', 'revision', 'approved')}
+@require_GET
+def export(request):
+    reports = visible_reports(request.user, report_role(request.user)).prefetch_related('files')
+    title, kind, layout = FORMATS.get(request.GET.get('report'), FORMATS['daily'])
+    if kind:
+        reports = reports.filter(kind=kind)
+    if request.GET.get('owner'):
+        reports = reports.filter(owner_id=number(request.GET['owner']))
+    if request.GET.get('status'):
+        values = {text: value for value, text in Report.Status.choices}
+        reports = reports.filter(status=values.get(request.GET['status']))
+    start, end = parse_day(request.GET.get('start')), parse_day(request.GET.get('end'))
+    if start:
+        reports = reports.filter(end__gte=start)
+    if end:
+        reports = reports.filter(start__lte=end)
+    reports = list(reports.order_by('owner__first_name', 'owner__last_name', 'owner_id', 'start', 'pk')[:MAX_REPORTS + 1])
+    if len(reports) > MAX_REPORTS:
+        return HttpResponse(f'Choose a shorter period or one intern. An export holds up to {MAX_REPORTS} reports.',
+                            status=400, content_type='text/plain; charset=utf-8')
+    excel = request.GET.get('format') == 'xlsx'
+    if excel:
+        body = render_xlsx(workbook(reports, layout))
+        content_type, extension = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx'
     else:
-        summary = {'submitted': rows.filter(has_report=True).count(), 'not_submitted': rows.filter(has_report=False).count()}
-    if cleaned.get('include_charts') and report_type == 'observations':
-        charts = observation_utilization_chart(rows)
-    context = {
-        'report_type': report_type,
-        'rows': rows,
-        'summary': summary,
-        'include_summary': cleaned.get('include_summary'),
-        'include_details': cleaned.get('include_details'),
-        'include_charts': cleaned.get('include_charts'),
-        'include_feedback': cleaned.get('include_feedback'),
-        'charts': charts,
-        'chart_total': sum(summary.values()),
-        'start_date': cleaned.get('start_date'),
-        'end_date': cleaned.get('end_date'),
-        'generated_at': timezone.now(),
+        body = render_pdf(html=render_to_string('reporting/pdf/reports.html', {
+            'title': title, 'layout': layout, 'generated': timezone.now(), 'start': start, 'end': end,
+            'documents': [document(report) for report in reports] if layout == 'full' else [],
+            'people': people(reports), 'show_hours': kind == 'daily',
+        }))
+        content_type, extension = 'application/pdf', 'pdf'
+    record_event(actor=request.user, module=AuditEvent.Module.REPORTS, action=AuditEvent.Action.EXPORT,
+                 description='Exported reports', new={'format': extension, 'report': title, 'count': len(reports)})
+    response = HttpResponse(body, content_type=content_type)
+    response['Content-Disposition'] = f'attachment; filename="{title.lower().replace(" ", "-")}.{extension}"'
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+def document(report):
+    return {
+        'report': report, 'name': display_name(report.owner),
+        'sections': [(label(report.kind, key), report.content[key]) for key in LABELS if report.content.get(key) not in ('', None)],
+        'files': attached(report),
     }
-    if cleaned['file_format'] == 'docx':
-        document = render_docx(context)
-        response = HttpResponse(document, content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
-        response['Content-Disposition'] = f'attachment; filename="etap-{report_type}-report.docx"'
-        record_event(actor=request.user, module=AuditEvent.Module.REPORTS, action=AuditEvent.Action.EXPORT,
-                     description='Exported consolidated report', new={'format': 'DOCX', 'type': report_type})
-        return response
-    html = render_to_string('reporting/pdf/consolidated.html', context)
-    pdf = render_pdf(html=html, base_url=request.build_absolute_uri('/'))
-    response = HttpResponse(pdf, content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename="etap-{report_type}-report.pdf"'
-    record_event(actor=request.user, module=AuditEvent.Module.REPORTS, action=AuditEvent.Action.EXPORT,
-                 description='Exported consolidated report', new={'format': 'PDF', 'type': report_type})
-    return response
 
 
-@login_required
-def weekly_report_pdf(request, pk):
-    report = get_object_or_404(WeeklyReport.objects.select_related('intern', 'reviewed_by'), pk=pk)
-    require_report_access(request.user, report.intern_id)
-    html = render_to_string('reporting/pdf/weekly_report.html', {
-        'report': report,
-        'daily_accomplishments': weekly_accomplishments(report.intern, report.week_start, report.week_end),
-        'observations': report.intern.observations.filter(observed_at__date__gte=report.week_start, observed_at__date__lte=report.week_end),
-    })
-    pdf = render_pdf(html=html, base_url=request.build_absolute_uri('/'))
-    response = HttpResponse(pdf, content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename="weekly-report-{report.pk}.pdf"'
-    record_event(actor=request.user, module=AuditEvent.Module.REPORTS, action=AuditEvent.Action.EXPORT,
-                 description='Exported weekly report PDF', target=report)
-    return response
+def attached(report):
+    ids = report.content.get('files', [])
+    return [item.name for item in report.files.all() if item.pk in ids]
+
+
+def workbook(reports, layout):
+    if layout == 'counts':
+        return [['Intern', *Report.Status.labels], *([group['name'], *(n for _, n in group['counts'])] for group in people(reports))]
+    keys = [key for key in LABELS if any(report.content.get(key) not in ('', None) for report in reports)]
+    kinds = {report.kind for report in reports}
+    kind = kinds.pop() if len(kinds) == 1 else None
+    rows = [['Intern', 'Report', 'Start', 'End', 'Status', *(label(kind, key) for key in keys), 'Attachments']]
+    for report in reports:
+        rows.append([
+            display_name(report.owner), report.title, report.start.isoformat(), report.end.isoformat(),
+            report.get_status_display(), *(report.content.get(key, '') for key in keys), ', '.join(attached(report)),
+        ])
+    return rows

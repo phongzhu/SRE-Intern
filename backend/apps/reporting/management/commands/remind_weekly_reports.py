@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.notifications.services.notifications import active_interns, notify
-from apps.reporting.models import WeeklyReport
+from apps.reporting.models import Report
 
 
 class Command(BaseCommand):
@@ -14,7 +14,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         today = timezone.localdate()
         week_start = today - timedelta(days=today.weekday())
-        submitted = WeeklyReport.objects.filter(week_start=week_start).values('intern_id')
+        submitted = Report.objects.filter(
+            kind=Report.Kind.WEEKLY, period=week_start,
+        ).exclude(status=Report.Status.DRAFT).values('owner_id')
         notify(
             users=active_interns().exclude(pk__in=submitted),
             title='Weekly report submission reminder',

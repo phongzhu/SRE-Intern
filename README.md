@@ -8,6 +8,7 @@ An Ubuntu-friendly Django starter for the SRE Intern Portal proposal. This repos
 - Session login, POST logout, password change, protected dashboard, and portal-native user management.
 - Admin, Intern, and Mentor roles, with administrator-only access to User Management and Audit Trail. Administrators assign mentors on intern accounts, and mentors see their assigned interns on Home. `/admin/` opens the portal UI; advanced Django administration is available at `/technical-admin/`.
 - Administrator-managed resource library with guides, protected document downloads, and links for interns.
+- Daily, weekly and technical reports saved per intern, with drafts, attachments, mentor and administrator review, revision history, and PDF or Excel export.
 - Feature folders for accounts, resources, reporting, sandbox, audit, and notifications.
 - Docker Compose with PostgreSQL 18, Django, Nginx, persistent database/media storage, and a configurable loopback port.
 - Tailwind CSS, locally served HTMX and Chart.js, and installed WeasyPrint/Matplotlib libraries.
@@ -108,7 +109,7 @@ Use `git clone` once to get the repository. Use `git pull` inside the existing p
 | `backend/config/` | Root URLs, WSGI/ASGI, local and production settings |
 | `backend/apps/accounts/` | Identity, login/logout, profiles; future batches and enrollments |
 | `backend/apps/resources/` | Guide, document, and link management, publication, and protected downloads |
-| `backend/apps/reporting/` | Future observations, weekly reports, reviews, charts and PDF output |
+| `backend/apps/reporting/` | Daily, weekly and technical reports, reviews, attachments and PDF/Excel export; monitoring observations (no pages yet) |
 | `backend/apps/sandbox/` | Future environment descriptions, assignments and manual status |
 | `backend/apps/audit/` | Future selected event recording and administrative event views |
 | `backend/apps/notifications/` | Future recipient messages and queued email delivery |
@@ -125,7 +126,7 @@ Each feature separates `models/`, `forms/`, `views/`, `services/`, `selectors/`,
 
 ## Scope and local configuration
 
-The resources page supports drafting and publishing guides, documents, and links. The observation, reporting, sandbox, notification, and audit pages remain development placeholders. Verified email onboarding, password recovery, login throttling, batch/enrollment models, PDF report workflows, scheduled delivery, and backup/restore procedures remain on the implementation list.
+The resources page supports drafting and publishing guides, documents, and links. Reports are stored in the database. Monitoring observations have no pages yet, and the Sandbox pages keep their content in the browser only. Verified email onboarding, password recovery, login throttling, batch/enrollment models, scheduled delivery, and backup/restore procedures remain on the implementation list.
 
 Local development uses HTTP on the configured loopback port and console email. The company VPN, Mailcow, EC2, EBS and production TLS are not needed for this laptop setup. They belong to the future company deployment. See [the production notes](docs/PRODUCTION_CHECKLIST.md) before using this project beyond local development.
 
