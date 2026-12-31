@@ -65,6 +65,14 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME':'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME':'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
+AUTHENTICATION_BACKENDS = [
+    'apps.accounts.services.login_limits.LoginLimitBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+# Failed sign-ins allowed for one account within the window: from one address, and in total.
+LOGIN_FAILURE_LIMIT = 5
+LOGIN_FAILURE_LIMIT_ALL_ADDRESSES = 20
+LOGIN_FAILURE_WINDOW_MINUTES = 15
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'accounts:login'
