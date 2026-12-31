@@ -110,7 +110,8 @@ Use `git clone` once to get the repository. Use `git pull` inside the existing p
 | `backend/apps/accounts/` | Identity, login/logout, profiles; future batches and enrollments |
 | `backend/apps/resources/` | Guide, document, and link management, publication, and protected downloads |
 | `backend/apps/reporting/` | Daily, weekly and technical reports, reviews, attachments and PDF/Excel export; monitoring observations (no pages yet) |
-| `backend/apps/sandbox/` | Future environment descriptions, assignments and manual status |
+| `backend/apps/sandbox/` | Learning modules, intern self-check progress and training links; environments, assignments and exercises (no pages yet) |
+| `backend/apps/wall/` | Freedom Wall posts, comments, reports and moderation |
 | `backend/apps/audit/` | Future selected event recording and administrative event views |
 | `backend/apps/notifications/` | Future recipient messages and queued email delivery |
 | `backend/apps/common/` | Shared dashboard, health check and basic role helper |
@@ -126,7 +127,7 @@ Each feature separates `models/`, `forms/`, `views/`, `services/`, `selectors/`,
 
 ## Scope and local configuration
 
-The resources page supports drafting and publishing guides, documents, and links. Reports are stored in the database. Monitoring observations have no pages yet, and the Sandbox pages keep their content in the browser only. Verified email onboarding, password recovery, login throttling, batch/enrollment models, scheduled delivery, and backup/restore procedures remain on the implementation list.
+The resources page supports drafting and publishing guides, documents, and links. Reports, Sandbox modules and progress, and Freedom Wall posts are stored in the database. Monitoring observations have no pages yet. Verified email onboarding, password recovery, login throttling, batch/enrollment models, scheduled delivery, and backup/restore procedures remain on the implementation list.
 
 Local development uses HTTP on the configured loopback port and console email. The company VPN, Mailcow, EC2, EBS and production TLS are not needed for this laptop setup. They belong to the future company deployment. See [the production notes](docs/PRODUCTION_CHECKLIST.md) before using this project beyond local development.
 

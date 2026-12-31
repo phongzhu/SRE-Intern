@@ -12,6 +12,7 @@ class AuditEvent(models.Model):
         SANDBOX = 'sandbox', 'Sandbox'
         TASKS = 'tasks', 'Tasks'
         SCHEDULING = 'scheduling', 'Intern Schedule'
+        WALL = 'wall', 'Freedom Wall'
         NOTIFICATIONS = 'notifications', 'Notifications'
         AUDIT = 'audit', 'Audit Trail'
 

@@ -20,7 +20,7 @@ INSTALLED_APPS = [
     'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes',
     'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
     'apps.common', 'apps.accounts', 'apps.resources', 'apps.reporting',
-    'apps.sandbox', 'apps.audit', 'apps.notifications', 'apps.tasks', 'apps.scheduling',
+    'apps.sandbox', 'apps.audit', 'apps.notifications', 'apps.tasks', 'apps.scheduling', 'apps.wall',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

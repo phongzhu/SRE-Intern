@@ -130,3 +130,6 @@ class SandboxActivity(models.Model):
 
     def __str__(self):
         return self.description
+
+
+from .learning import LearningModule, ModuleProgress, TrainingLink  # noqa: E402,F401

@@ -1,64 +1,20 @@
 (() => {
-    const storageKey = 'portal.wall.demo.v1';
+    const wall = document.querySelector('#wall');
+    if (!wall) return;
+    const request = window.portalRequest(wall);
     const categories = ['General Discussion', 'Suggestions', 'Concerns', 'Appreciation', 'Learning Reflections', 'Activity Requests', 'Technical Questions'];
-    const feedback = category => ['Suggestions', 'Concerns', 'Activity Requests'].includes(category);
+    const categoryKeys = ['general', 'suggestions', 'concerns', 'appreciation', 'reflections', 'requests', 'questions'];
     const statuses = ['Unaddressed', 'Under Review', 'Addressed'];
-    const initialStatus = category => feedback(category) ? statuses[0] : '';
     const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
     const format = new Intl.DateTimeFormat('en-PH', {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
-    const time = date => format.format(date);
-    const ago = hours => Date.now() - hours * 3600000;
-    const author = post => post.anonymous ? 'Anonymous Intern' : post.name;
+    const time = date => format.format(new Date(date));
     const count = post => post.comments.length;
     const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
-    function examples() {
-        function post(id, hours, name, role, category, title, message, extras = {}) {
-            return {id, date:ago(hours), name, role, category, title, message, comments:[], status:initialStatus(category), ...extras};
-        }
-        return {history:[], posts:[
-            post(1, 28, 'Mia Santos', 'Mentor', categories[0], 'What should we cover in Friday’s SRE clinic?',
-                'Bring a question from your sandbox work. We’ll start with dashboard queries and leave time for a live walkthrough.', {pinned:true,
-                    comments:[{name:'Paolo Reyes', role:'Intern', date:ago(20), message:'Could we look at how to choose an alert threshold?'}]}),
-            post(2, 1, '', 'Intern', categories[2], 'Can we get more time for the monitoring lab?',
-                'The lab overlaps with our team check-in on Wednesday. Could we move the deadline to Thursday afternoon?', {anonymous:true}),
-            post(3, 3, 'Bea Cruz', 'Intern', categories[6], 'Why does my latency chart have gaps?',
-                'I see gaps on the five-minute view in Grafana, but the one-hour chart looks fine. Which setting should I check first?'),
-            post(4, 6, 'Paolo Reyes', 'Intern', categories[5], 'Request for a mock incident drill',
-                'Could we practice incident handoffs in pairs before the next rotation?', {status:'Under Review', comments:[
-                    {name:'Mia Santos',role:'Mentor',date:ago(5),message:'I’m checking availability for a short drill on Friday.'}]}),
-            post(5, 9, 'Luis Tan', 'Intern', categories[0], 'Join my weekend sale',
-                'I’m selling accessories this weekend. Message me for a price list.', {report:'Unrelated advertising'}),
-            post(6, 24, '', 'Intern', categories[1], 'Keep the onboarding checklist in Resources',
-                'One shared checklist would help incoming interns find the setup guides.', {anonymous:true,status:'Addressed',comments:[
-                    {name:'Ana Lim',role:'Admin',date:ago(14),message:'The checklist is now in Resources under Guides.'}]}),
-            post(7, 45, 'Bea Cruz', 'Intern', categories[3], 'Thank you for the code review',
-                'The notes on my first pull request helped me simplify the health check. Thank you, mentors!'),
-            post(8, 50, 'Luis Tan', 'Intern', categories[4], 'My first week with service dashboards',
-                'Comparing error rate with request volume made it easier to explain what changed during a traffic spike.')
-        ]};
-    }
-
-    let state;
-    try { state = JSON.parse(sessionStorage.getItem(storageKey)); } catch { /* Storage may be disabled. */ }
-    state ??= examples();
-    function save() {
-        try { sessionStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Keep the current page usable. */ }
-    }
-    save();
-    const byDate = (a,b) => b.date - a.date;
+    let state = {posts:[],history:[]};
+    const byDate = (a,b) => b.date.localeCompare(a.date) || b.id - a.id;
     window.addEventListener('pageshow',event => { if (event.persisted) location.reload(); });
-    const preview = document.querySelector('#wall-preview');
-    if (preview) {
-        const posts = state.posts.slice().sort(byDate);
-        preview.innerHTML = '<small>' + plural(posts.length, 'discussion') + ' · ' + posts.filter(p => p.status === 'Addressed').length + ' addressed</small>' +
-            (posts.slice(0,2).map(p => `<a href="?view=freedom-wall#post-${p.id}"><strong>${escape(p.title)}</strong><small>${escape(author(p))} · ${plural(count(p),'comment')}</small></a>`).join('') || '<p>No discussions yet.</p>');
-        return;
-    }
-
-    const wall = document.querySelector('#wall');
-    if (!wall) return;
-    const {role, user, name} = wall.dataset;
+    const {role, name} = wall.dataset;
     const admin = role === 'Admin';
     const intern = role === 'Intern';
     const tabs = admin ? ['All Posts','Reported Posts','Moderation History'] : intern ? ['All Posts','My Posts','Pinned Posts'] :
@@ -76,7 +32,7 @@
     function inTab(p, view) {
         switch (view) {
             case 'Reported Posts': return !!p.report;
-            case 'My Posts': return p.owner === user;
+            case 'My Posts': return p.own;
             case 'Pinned Posts': return p.pinned;
             case 'Feedback Needing Attention': return needsAttention(p);
             case 'Activity Requests': return p.category === view;
@@ -111,8 +67,8 @@
         const activeFilters = [category,status,$('sort').selectedIndex].filter(Boolean).length;
         $('toggle').textContent = activeFilters ? 'Filters (' + activeFilters + ')' : 'Filters';
         const sorted = state.posts.filter(p => inTab(p,tab) && (!category || p.category === category) && (!status || p.status === status) &&
-            [author(p),p.title,p.message,p.category,...p.comments.map(c => c.message)].some(text => text.toLowerCase().includes(q)))
-            .sort([byDate,(a,b) => a.date-b.date,(a,b) => count(b)-count(a) || byDate(a,b)][$('sort').selectedIndex]);
+            [p.name,p.title,p.message,p.category,...p.comments.map(c => c.message)].some(text => text.toLowerCase().includes(q)))
+            .sort([byDate,(a,b) => byDate(b,a),(a,b) => count(b)-count(a) || byDate(a,b)][$('sort').selectedIndex]);
         const pinned = sorted.filter(p => p.pinned);
         const regular = sorted.filter(p => !p.pinned);
         $('feed').innerHTML = (pinned.length ? '<h2 class="wall-section">Pinned posts</h2>' + pinned.map(article).join('') : '') +
@@ -125,10 +81,10 @@
         return `<button type="button" data-action="${action}">${label}</button>`;
     }
     function identity(person) {
-        return `<strong>${escape(author(person))}</strong><span class="wall-role" data-role="${person.role}">${person.role}</span><time>${time(person.date)}</time>`;
+        return `<strong>${escape(person.name)}</strong><span class="wall-role" data-role="${person.role}">${person.role}</span><time>${time(person.date)}</time>`;
     }
     function article(p) {
-        const own = p.owner === user;
+        const own = p.own;
         const open = expanded.has(p.id);
         const menu = admin ? button('pin',p.pinned ? 'Unpin post' : 'Pin post') + button('hide','Hide post') + button('remove','Remove post') :
             own ? button('edit','Edit post') + button('delete','Delete post') : button('report','Report post');
@@ -147,9 +103,9 @@
                 ${!intern && p.status && p.status !== 'Addressed' ? ((!admin && p.status !== 'Under Review' ? button('reviewing','Mark under review') : '') + button('address','Mark addressed')) : ''}
                 ${admin && p.report ? button('review','Review report') : ''}
             </footer>
-            ${open ? '<div class="wall-thread">' + (p.comments.map((c,i) => `<div class="wall-comment ${c.parent != null ? 'wall-reply' : ''}">
-                <div class="wall-meta">${identity(c)}</div><p>${c.parent != null ? '<strong>↳ ' + escape(author(p.comments[c.parent])) + ' </strong>' : ''}${escape(c.message)}</p>
-                <button data-action="reply" data-index="${i}">Reply</button></div>`).join('') || '<small>Be the first to comment.</small>') + '</div>' : ''}
+            ${open ? '<div class="wall-thread">' + (p.comments.map(c => `<div class="wall-comment ${c.parent != null ? 'wall-reply' : ''}">
+                <div class="wall-meta">${identity(c)}</div><p>${c.parent != null ? '<strong>↳ ' + escape(p.comments.find(other => other.id === c.parent)?.name || '') + ' </strong>' : ''}${escape(c.message)}</p>
+                <button data-action="reply" data-comment="${c.id}">Reply</button></div>`).join('') || '<small>Be the first to comment.</small>') + '</div>' : ''}
         </article>`;
     }
 
@@ -162,12 +118,21 @@
         $('toast').textContent = message;
         toastTimer = setTimeout(() => $('toast').textContent = '', 3200);
     }
+    function showProblem(message) {
+        const alert = form.querySelector('[role=alert]');
+        alert.textContent = message;
+        alert.hidden = false;
+    }
+    // `commit` turns the form into [path, body, what to do once it is saved].
     function promptUser(title,fields,submit,commit) {
         form.innerHTML = `<h2 id="wall-dialog-title">${title}</h2>${fields}
+            <p role="alert" hidden></p>
             <footer><button type="button" class="button button-quiet" data-action="cancel">Cancel</button>
             <button class="button" type="submit">${submit}</button></footer>`;
-        form.onsubmit = event => {
+        form.onsubmit = async event => {
             event.preventDefault();
+            const send = form.querySelector('[type=submit]');
+            if (send.disabled) return;
             for (const field of form.querySelectorAll('[required]')) {
                 if (!field.value.trim()) {
                     field.setCustomValidity('Please enter some text.');
@@ -176,51 +141,56 @@
                     return;
                 }
             }
+            const [path,body,done] = commit(new FormData(form));
+            send.disabled = true;
+            try {
+                state = await request(path,body);
+            } catch (problem) {
+                showProblem(problem.message);
+                return;
+            } finally { send.disabled = false; }
             dialog.close();
-            commit(new FormData(form));
-            save();
+            done();
             render();
         };
         dialog.showModal();
     }
 
     function compose(post) {
+        const anonymous = intern || post?.anonymous;
         promptUser(post ? 'Edit post' : 'Create Post', `
             <label>Post category<select name="category">${options(categories)}</select></label>
             <label>Title<input name="title" required maxlength="120" value="${escape(post?.title || '')}"></label>
             <label>Message<textarea name="message" rows="5" required maxlength="3000">${escape(post?.message || '')}</textarea></label>
-            ${intern ? '<label class="wall-check"><input type="checkbox" name="anonymous"> Post anonymously</label>' : ''}
-            <small>Prototype only. Use sample information. Posts stay in this browser tab.</small>`,
+            ${anonymous ? '<label class="wall-check"><input type="checkbox" name="anonymous"> Post anonymously</label>' : ''}
+            <small>Everyone in the portal can read this post.${anonymous ? ' Anonymous posts never show your name, not even to admins.' : ''}</small>`,
             post ? 'Save changes' : 'Publish Post', data => {
-                const category = data.get('category');
-                const values = {title:data.get('title').trim(), message:data.get('message').trim(), category,
-                    anonymous:data.has('anonymous'), status:post?.category === category ? post.status : initialStatus(category)};
-                if (post) Object.assign(post,values);
-                else {
-                    const date = Date.now();
-                    state.posts.unshift({...values, date, id:date, owner:user, name, role, comments:[]});
-                }
-                resetFilters();
-                tab = tabs[0];
-                notify(post ? 'Post updated.' : 'Post published.');
+                data.set('category',categoryKeys[categories.indexOf(data.get('category'))]);
+                return [post ? `posts/${post.id}/` : 'posts/',data,() => {
+                    resetFilters();
+                    tab = tabs[0];
+                    notify(post ? 'Post updated.' : 'Post published.');
+                }];
             });
         if (post) {
             form.elements.category.value = post.category;
-            form.elements.anonymous.checked = post.anonymous;
+            if (anonymous) form.elements.anonymous.checked = post.anonymous;
         }
     }
 
-    function discuss(post,index) {
-        const parent = index == null ? null : Number(index);
-        const title = parent == null ? 'Add a comment' : 'Reply to ' + escape(author(post.comments[parent]));
-        const anonymous = post.anonymous && post.owner === user;
+    function discuss(post,comment) {
+        const parent = post.comments.find(c => c.id === Number(comment));
+        const title = parent ? 'Reply to ' + escape(parent.name) : 'Add a comment';
+        const anonymous = post.anonymous && post.own;
         promptUser(title, `<strong>${escape(post.title)}</strong>
             <label>Message<textarea name="message" rows="4" maxlength="1600" required autofocus></textarea></label>
-            <small>Posting as ${anonymous ? 'Anonymous Intern' : escape(name)}</small>`,parent == null ? 'Post comment' : 'Send reply',data => {
-            post.comments.push({parent,role,name,anonymous,date:Date.now(),message:data.get('message').trim()});
-            expanded.add(post.id);
-            notify(parent == null ? 'Comment posted.' : 'Reply posted.');
-            requestAnimationFrame(() => document.querySelector('#post-' + post.id + ' .wall-comment:last-child')?.scrollIntoView({block:'nearest'}));
+            <small>Posting as ${anonymous ? 'Anonymous Intern' : escape(name)}</small>`,parent ? 'Send reply' : 'Post comment',data => {
+            if (parent) data.set('parent',parent.id);
+            return [`posts/${post.id}/comment/`,data,() => {
+                expanded.add(post.id);
+                notify(parent ? 'Reply posted.' : 'Comment posted.');
+                requestAnimationFrame(() => document.querySelector('#post-' + post.id + ' .wall-comment:last-child')?.scrollIntoView({block:'nearest'}));
+            }];
         });
     }
 
@@ -237,16 +207,10 @@
         if (action === 'review') fields += `<p>Reported for <strong>${escape(p.report)}</strong></p>
             <label>Decision<select name="decision"><option value="dismiss">Dismiss report and keep post</option><option value="hide">Hide post</option><option value="remove">Remove post</option></select></label>`;
         promptUser(label,fields,action === 'review' ? 'Confirm decision' : label,data => {
-            const decision = data.get('decision') || action;
-            if (decision === 'report') p.report = [p.report,data.get('reason').trim()].filter(Boolean).join(' · ');
-            if (decision === 'dismiss') delete p.report;
-            if (decision === 'pin') p.pinned = !p.pinned;
-            if (decision === 'address') p.status = 'Addressed';
-            if (decision === 'reviewing') p.status = 'Under Review';
-            if (['delete','remove','hide'].includes(decision)) state.posts = state.posts.filter(item => item !== p);
-            const outcome = actions[decision]?.[1] || result;
-            if (admin) state.history.unshift({action:outcome,title:p.title,date:Date.now(),name});
-            notify(outcome + '.');
+            const decision = data.get('decision') || (action === 'pin' && p.pinned ? 'unpin' : action);
+            const own = ['report','delete'].includes(decision);
+            if (!own) data.set('action',decision);
+            return [`posts/${p.id}/${own ? decision : 'moderate'}/`,data,() => notify((actions[decision]?.[1] || result) + '.')];
         });
     }
 
@@ -263,7 +227,7 @@
     wall.addEventListener('click',event => {
         const control = event.target.closest('[data-action]');
         if (!control) return;
-        const {action,view,index} = control.dataset;
+        const {action,view,comment} = control.dataset;
         const post = state.posts.find(p => p.id === Number(control.closest('article')?.dataset.id));
         switch (action) {
             case 'filters':
@@ -280,10 +244,13 @@
                 renderFeed();
                 document.querySelector('#post-' + post.id + ' [data-action=comments]').focus({preventScroll:true});
                 break;
-            case 'comment': case 'reply': discuss(post,index); break;
+            case 'comment': case 'reply': discuss(post,comment); break;
             default: moderate(action,post);
         }
     });
-    render();
-    if (/^#post-\d+$/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView();
+    request('data/').then(data => {
+        state = data;
+        render();
+        if (/^#post-\d+$/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView();
+    }).catch(problem => { $('feed').innerHTML = `<p class="wall-empty" role="alert">${escape(problem.message)}</p>`; });
 })();

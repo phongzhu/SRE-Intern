@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
-{% block scripts %}<script src="{% static 'js/freedom-wall.js' %}" defer></script>{% endblock %}
+{% block scripts %}{% if request.GET.view == 'freedom-wall' %}
+    <script src="{% static 'js/portal-request.js' %}" defer></script>
+    <script src="{% static 'js/freedom-wall.js' %}?v=20261231-saved" defer></script>
+{% endif %}{% endblock %}
 {% block title %}{% if request.GET.view == 'freedom-wall' %}Freedom Wall{% else %}Home{% endif %} | SRE Intern Portal{% endblock %}
 {% block footer %}{% endblock %}
 {% block content %}
@@ -157,7 +160,12 @@
     </aside>
     <aside class="wall-preview" aria-label="Freedom Wall">
         <header><h2>Freedom Wall</h2><a href="{% url 'dashboard' %}?view=freedom-wall">View all →</a></header>
-        <div id="wall-preview"></div>
+        <div id="wall-preview">
+            <small>{{ wall.total }} discussion{{ wall.total|pluralize }} · {{ wall.addressed }} addressed</small>
+            {% for post in wall.posts %}
+            <a href="{% url 'dashboard' %}?view=freedom-wall#post-{{ post.id }}"><strong>{{ post.title }}</strong><small>{{ post.author }} · {{ post.comments }} comment{{ post.comments|pluralize }}</small></a>
+            {% empty %}<p>No discussions yet.</p>{% endfor %}
+        </div>
     </aside>
     </div>
 </div>
