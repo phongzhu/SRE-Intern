@@ -3,7 +3,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
-from django.core.exceptions import SuspiciousFileOperation
+from django.core.exceptions import PermissionDenied, SuspiciousFileOperation
 from django.core.files.storage import default_storage
 from django.http import FileResponse, Http404
 from django.core.paginator import Paginator
@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from apps.notifications.services.notifications import notify
 from apps.common.permissions import is_portal_admin, portal_admin_required
+from apps.accounts.permissions import can_manage_account
 from apps.accounts.roles import INTERN
 from apps.accounts.selectors.workspace import get_workspace_branding
 from ..forms import ManagedUserCreateForm, ManagedUserForm, ProfileSettingsForm
@@ -64,6 +65,8 @@ def create_user(request):
 @portal_admin_required
 def edit_user(request, user_id):
     managed_user = get_object_or_404(User, pk=user_id)
+    if not can_manage_account(request.user, managed_user):
+        raise PermissionDenied
     if request.method == 'POST':
         form = ManagedUserForm(request.POST, instance=managed_user, can_manage_roles=request.user.is_superuser)
         if form.is_valid():

@@ -76,6 +76,16 @@ bash scripts/stop.sh
 
 Python and template changes reload through the development mount. After changing CSS, vendor packages, or dependencies, run `bash scripts/start.sh` to rebuild and recollect static files.
 
+## Account protection
+
+Only a superuser can edit a superuser's account. After 5 failed sign-ins from one address, or 20 from any address, an account cannot sign in for up to 15 minutes. The first limit applies only to the address that failed, so the account's owner can still sign in from elsewhere. Adjust the `LOGIN_FAILURE_*` values in `backend/config/settings/base.py`.
+
+To unblock everyone at once:
+
+```bash
+bash scripts/manage.sh shell -c "from apps.accounts.models import LoginFailure; LoginFailure.objects.all().delete()"
+```
+
 ## Notification email queue
 
 Administrators can queue emails from **Notifications → Compose** by selecting **Also send through email**. Set `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL` in the app container's environment to use Mailcow SMTP. The default port is 587 with STARTTLS. For implicit TLS, set `EMAIL_PORT=465` and `EMAIL_USE_SSL=true`. Recreate the app container after changing its environment.
@@ -126,7 +136,7 @@ Each feature separates `models/`, `forms/`, `views/`, `services/`, `selectors/`,
 
 ## Scope and local configuration
 
-The resources page supports drafting and publishing guides, documents, and links. Reports are stored in the database. Monitoring observations have no pages yet, and the Sandbox pages keep their content in the browser only. Verified email onboarding, password recovery, login throttling, batch/enrollment models, scheduled delivery, and backup/restore procedures remain on the implementation list.
+The resources page supports drafting and publishing guides, documents, and links. Reports are stored in the database. Monitoring observations have no pages yet, and the Sandbox pages keep their content in the browser only. Verified email onboarding, password recovery, batch/enrollment models, scheduled delivery, and backup/restore procedures remain on the implementation list.
 
 Local development uses HTTP on the configured loopback port and console email. The company VPN, Mailcow, EC2, EBS and production TLS are not needed for this laptop setup. They belong to the future company deployment. See [the production notes](docs/PRODUCTION_CHECKLIST.md) before using this project beyond local development.
 
