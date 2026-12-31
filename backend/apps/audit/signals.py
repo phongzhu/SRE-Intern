@@ -27,6 +27,10 @@ TRACKED_MODELS = {
     'sandbox.exercise': (Module.SANDBOX, ('level', 'is_published', 'is_archived', 'resource_id'),
                          ('title', 'category', 'objective', 'prerequisites', 'instructions', 'expected_output')),
     'sandbox.serviceendpoint': (Module.SANDBOX, ('environment_id', 'status'), ('name', 'description', 'address', 'port')),
+    'sandbox.learningmodule': (Module.SANDBOX, ('code', 'level', 'status'),
+                               ('title', 'description', 'overview', 'notes', 'knowledge', 'tools', 'outcomes', 'outline',
+                                'objectives', 'prerequisites', 'concepts', 'commands', 'checklist', 'resources')),
+    'sandbox.traininglink': (Module.SANDBOX, ('name',), ('url', 'description', 'instructions')),
     'notifications.notification': (Module.NOTIFICATIONS, (), ('title', 'message')),
     'notifications.announcement': (Module.NOTIFICATIONS, ('status', 'pinned', 'expires_at', 'email'), ()),
 }
@@ -65,7 +69,7 @@ def classify(model, created, changes, previous, after):
         return Action.PUBLISH if after['is_published'] else Action.UNPUBLISH
     if 'is_active' in changes:
         return Action.ACTIVATE if after['is_active'] else Action.DEACTIVATE
-    if model == 'notifications.announcement' and 'status' in changes:
+    if model in {'notifications.announcement', 'sandbox.learningmodule'} and 'status' in changes:
         return {
             'published': Action.PUBLISH,
             'draft': Action.UNPUBLISH,

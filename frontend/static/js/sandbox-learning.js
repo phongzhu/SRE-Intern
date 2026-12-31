@@ -3,6 +3,7 @@
     const content = document.querySelector('#learning-content');
     const dialog = document.querySelector('#learning-dialog');
     const notice = document.querySelector('#learning-notice');
+    const request = window.portalRequest(root);
     const manager = root.dataset.role === 'Admin';
     const statuses = ['Draft','Published','Archived'];
     const date = value => new Date(value).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
@@ -26,44 +27,14 @@
         try { return ['https:','http:'].includes(new URL(value).protocol); } catch { return false; }
     };
     const list = (items,tag='ul') => !items.length ? empty('No items provided yet.') : `<${tag}>${items.map(item => '<li>'+esc(item)+'</li>').join('')}</${tag}>`;
-    const platform = {id:1,name:'eTap Intern Sandbox',url:'https://sre-intern-sandbox.etapinc.com/',
-        description:'Use the external training platform for hands-on practice, exercise checks and results.',
-        instructions:'Use the sign-in details provided by your mentor. Choose your assigned activity by module code.'};
-
-    function seed() {
-        const modules = window.sandboxCurriculum.map(([code,title,description,knowledge,tools,a,b,c,d,notes,url],i,rows) => ({
-            id:i+1, code,title,description,knowledge,tools,notes,level:levels.find(l => l.startsWith(code[0])),
-            overview:description+' Focus on '+a.toLowerCase()+' and '+b.toLowerCase()+'.',
-            objectives:['Explain '+a.toLowerCase()+'.','Recognize how '+b.toLowerCase()+' affect the activity.'],
-            prerequisites:[i ? rows[i-1][0]+' · '+rows[i-1][1] : 'Review the internship onboarding guide.'],
-            concepts:[a,b], commands:[c,d], resources:[url],
-            outline:['Review '+knowledge.toLowerCase()+'.','Read the reference on '+a.toLowerCase()+'.','Compare the purposes of '+c.split(' —')[0]+' and '+d.split(' —')[0]+'.',notes],
-            checklist:['I reviewed the prerequisites.','I can explain '+a.toLowerCase()+'.','I know when to use '+c.split(' —')[0]+'.','I checked access to '+tools+'.'],
-            outcomes:'You can '+description[0].toLowerCase()+description.slice(1)+' You can identify when to use '+d.split(' —')[0]+'.',
-            status:'Published',updated:Date.now()-(i+1)*86400000
-        }));
-        return {modules,links:[platform]};
+    // modules and links for everyone, plus `progress` for an intern or `interns` for an admin.
+    let state;
+    async function send(path,body=new FormData()) {
+        const result = await request(path,body);
+        state = {...state,...result};
+        return result;
     }
-    // Share the published course across local demo sessions without using a simulated identity.
-    const key = 'etap.sandbox.course.v1';
-    function load() {
-        const course = localStorage.getItem(key);
-        if (course) return JSON.parse(course);
-        const previous = manager && localStorage.getItem('etap.audience.v1.'+root.dataset.user+'.learning');
-        if (!previous) return seed();
-        const {modules,links} = JSON.parse(previous);
-        // Keep previously restricted guidelines private until an admin republishes them.
-        for (const m of modules) {
-            if (m.status==='Published' && !['everyone','interns'].includes(m.scope)) m.status='Draft';
-        }
-        return {modules,links};
-    }
-    const state = load();
-    function save() {
-        if (manager) localStorage.setItem(key,JSON.stringify(state));
-    }
-    if (manager && !localStorage.getItem(key)) save();
-    window.addEventListener('storage',event=>{ if(event.key===key) location.reload(); });
+    let saving = Promise.resolve();
     let timer;
     function toast(message) {
         notice.textContent = message;
@@ -79,18 +50,10 @@
     const empty = text => `<p class="muted">${text}</p>`;
     const section = (title,body) => `<section class="learn-section">${title?`<h3>${title}</h3>`:''}${body}</section>`;
 
-    const progressKey = 'etap.sandbox.selfcheck.v1.';
-    const personalKey = progressKey + root.dataset.user;
     const projects = () => ordered().filter(m=>m.status==='Published');
-    const readProgress = id => JSON.parse(localStorage.getItem(id) || 'null') || {
-        name:root.dataset.name || 'Intern', checks:{}
-    };
-    if (!manager && !localStorage.getItem(personalKey)) {
-        localStorage.setItem(personalKey,JSON.stringify(readProgress(personalKey)));
-    }
     const steps = m => m.outline.length ? m.outline : ['Complete the project'];
     function checked(m,record) {
-        return steps(m).map((step,i)=>record.checks[m.id]?.[i]===step);
+        return steps(m).map(step=>(record.checks[m.id] || []).includes(step));
     }
     function projectStatus(m,record) {
         const flags=checked(m,record);
@@ -108,34 +71,22 @@
         return `<div class="learn-row"><progress aria-label="Self-reported progress" value="${done}" max="${total||1}"></progress><small>${done} / ${total}</small></div>`;
     }
     function adminSummary() {
-        const records=Object.keys(localStorage).filter(k=>k.startsWith(progressKey)).map(readProgress);
-        const rows=records.map(record=>({...summary(record),name:record.name,updated:record.updated?date(record.updated):'—'}));
-        if (!rows.length) {
-            const total=projects().length;
-            for (const [name,n] of [['Bea Cruz',8],['Paolo Reyes',5],['Luis Tan',2]]) {
-                const completed=Math.min(n,total), active=Math.min(1,total-completed);
-                rows.push({name,total,completed,active,remaining:total-completed-active,updated:'Sample'});
-            }
-        }
+        const rows=state.interns.map(record=>({...summary(record),name:record.name,updated:record.updated?date(record.updated):'—'}));
         content.innerHTML=`<section class="panel reporting-table-card" data-summary>
             <header class="learn-row"><h2>Intern project summary</h2>
-                <small>${records.length?'Self-reported progress · This browser':'Sample data · No interns have opened Sandbox yet'}</small></header>
+                <small>Self-reported progress</small></header>
             <div class="reporting-table-scroll" tabindex="0" role="region" aria-label="Intern project summary">
                 <table class="reporting-table"><thead><tr><th>Intern</th><th>Projects completed</th><th>In progress</th><th>Not started</th><th>Last self-check</th></tr></thead>
-                <tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.name)}</th><td>${meter(r.completed,r.total)}</td><td>${r.active}</td><td>${r.remaining}</td><td>${r.updated}</td></tr>`).join('')}</tbody></table>
+                <tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.name)}</th><td>${meter(r.completed,r.total)}</td><td>${r.active}</td><td>${r.remaining}</td><td>${r.updated}</td></tr>`).join('') || '<tr><td colspan="5">No active interns yet.</td></tr>'}</tbody></table>
             </div></section>`;
     }
     function outline(m) {
         if(manager) return list(m.outline,'ol');
-        const flags=checked(m,readProgress(personalKey));
+        const flags=checked(m,state.progress);
         return `<div data-self-check><div aria-live="polite">${meter(flags.filter(Boolean).length,flags.length)}</div>
             ${steps(m).map((step,i)=>`<label class="learn-check"><input type="checkbox" value="${i}" ${flags[i]?'checked':''}>${esc(step)}</label>`).join('')}
-            <small>Self-checks are saved in this browser. External exercise results are separate.</small></div>`;
+            <small>Self-checks are saved to your account and shown to admins. External exercise results are separate.</small></div>`;
     }
-    window.addEventListener('storage',event=>{
-        if(manager && event.key?.startsWith(progressKey) && content.querySelector('[data-summary]')) adminSummary();
-    });
-
     function modules() {
         content.innerHTML = `<div class="panel learn-catalog">
             <div class="learn-filters"><label>Search modules<input type="search" id="learn-search" placeholder="Code, title or topic" value="${esc(search)}"></label>
@@ -146,7 +97,7 @@
         curriculum();
     }
     function curriculum() {
-        const record=manager ? null : readProgress(personalKey);
+        const record=manager ? null : state.progress;
         document.querySelector('#learn-list').innerHTML = levels.map((level,i) => {
             if (filter && level !== filter) return '';
             const group = inLevel(level);
@@ -205,13 +156,20 @@
                 </aside>
             </div>`;
         const checks=content.querySelector('[data-self-check]');
-        if (checks && !manager) checks.onchange=()=>{
-            const record=readProgress(personalKey);
-            record.checks[m.id]=Array.from(checks.querySelectorAll('input'),(input,i)=>input.checked?steps(m)[i]:null);
-            record.updated=Date.now();
-            localStorage.setItem(personalKey,JSON.stringify(record));
-            const {done,total}=projectStatus(m,record);
-            checks.querySelector('[aria-live]').innerHTML=meter(done,total);
+        const show = () => {
+            const {done,total} = projectStatus(m,state.progress);
+            checks.querySelector('[aria-live]').innerHTML = meter(done,total);
+        };
+        if (checks && !manager) checks.onchange = () => {
+            const chosen = Array.from(checks.querySelectorAll('input:checked'),input=>steps(m)[input.value]);
+            const body = new FormData();
+            for (const step of chosen) body.append('step',step);
+            state.progress.checks[m.id] = chosen;
+            show();
+            // One at a time, so the last tick is the one that is kept.
+            saving = saving.then(()=>request(`modules/${m.id}/progress/`,body)).catch(problem=>{
+                toast('Not saved. '+problem.message);
+            });
         };
         for (const block of content.querySelectorAll('.learn-section, aside .panel')) {
             if (block.childElementCount===1 && block.firstElementChild.matches('h2,h3') && block.textContent.trim()===block.firstElementChild.textContent.trim()) {
@@ -276,23 +234,25 @@
             for (const input of form.querySelectorAll('[name=resources]')) {
                 if (input.value && !validURL(input.value)) return invalid(input,'Use an HTTP or HTTPS address.');
             }
-            const row = {...m,...values};
-            if (row.status==='Published' && !row.outline.length) {
+            if (values.status==='Published' && !values.outline.length) {
                 if (!form.querySelector('[name=outline]')) form.querySelector('[data-id=outline]').click();
                 return invalid(form.querySelector('[name=outline]'),'Add a course outline step before publishing.');
             }
-            const text = row.title+' · '+row.status;
+            const text = values.title+' · '+values.status;
             const confirmed = window.PortalDialogs ? await window.PortalDialogs.confirm({heading:'Save module?',text}) : window.confirm(text);
             if (!confirmed) return;
-            row.updated = Date.now();
-            row.id ??= row.updated;
-            state.modules = state.modules.filter(old=>old.id!==row.id);
-            const before = inLevel(row.level)[Number(row.order)-1];
-            state.modules.splice(before ? state.modules.indexOf(before) : state.modules.length,0,row);
-            save();
-            search = filter = '';
-            location.hash = 'guide/'+row.id;
-            toast('Module saved.');
+            for (const name of ['level','status']) data.set(name,data.get(name).toLowerCase());
+            if (m.id) data.set('version',m.version);
+            const submit = form.querySelector('[type=submit]');
+            submit.disabled = true;
+            try {
+                const {saved} = await send(m.id ? `modules/${m.id}/` : 'modules/',data);
+                search = filter = '';
+                location.hash = 'guide/'+saved;
+                toast('Module saved.');
+            } catch (problem) {
+                toast(problem.message);
+            } finally { submit.disabled = false; }
         };
     }
 
@@ -304,18 +264,21 @@
             <p>${esc(l.description)}</p>
             ${section('Access instructions',esc(l.instructions))}
             <footer class="learn-row"><small>${esc(new URL(l.url).hostname)}</small>
-                <a class="button" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${l.id===1?'Open Sandbox':'Open resource'} ↗</a>
+                <a class="button" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${l.is_sandbox?'Open Sandbox':'Open resource'} ↗</a>
             </footer>
         </article>`).join('') || empty('No training links are available. Contact your mentor.')}</div>`;
     }
 
     function prompt(title,body,submit,commit) {
         dialog.innerHTML = `<form method="dialog"><h2 id="learning-prompt">${title}</h2>${body}
+            <p role="alert" hidden></p>
             <footer class="learn-actions">${actions('cancel','Cancel')}<button class="button">${submit}</button></footer></form>`;
         const form = dialog.querySelector('form');
         form.oninput = e=>e.target.setCustomValidity('');
-        form.onsubmit = e => {
+        form.onsubmit = async e => {
             e.preventDefault();
+            const button = form.querySelector('footer .button');
+            if (button.disabled) return;
             for (const input of form.querySelectorAll('[required]')) {
                 if (!input.value.trim() || (input.type==='url' && !validURL(input.value))) {
                     input.setCustomValidity(input.type==='url'?'Enter an HTTP or HTTPS URL.':'Enter a value.');
@@ -323,9 +286,15 @@
                     return;
                 }
             }
-            dialog.close();
-            commit(Object.fromEntries(new FormData(form)));
-            save();
+            button.disabled = true;
+            try {
+                await commit(new FormData(form));
+                dialog.close();
+            } catch (problem) {
+                const alert = form.querySelector('[role=alert]');
+                alert.textContent = problem.message;
+                alert.hidden = false;
+            } finally { button.disabled = false; }
         };
         dialog.showModal();
     }
@@ -333,9 +302,8 @@
         prompt(l.id?'Edit external link':'Add external link',
             field('name','Platform name',l.name,'text','required')+field('url','Platform URL',l.url,'url','required')+
             field('description','Description',l.description,'textarea','required')+field('instructions','Access instructions',l.instructions,'textarea','required'),
-            'Save link',values=>{
-                if (l.id) Object.assign(l,values);
-                else state.links.push({...values,id:Date.now()});
+            'Save link',async values=>{
+                await send(l.id ? `links/${l.id}/` : 'links/',values);
                 access();
                 toast('Link saved.');
             });
@@ -361,25 +329,26 @@
                 break;
             }
             case 'up': case 'down': {
-                const group=inLevel(m.level);
-                const other=group[group.indexOf(m)+(action==='up'?-1:1)];
-                if(!other) break;
-                const a=state.modules.indexOf(m), b=state.modules.indexOf(other);
-                [state.modules[a],state.modules[b]]=[other,m];
-                save(); curriculum(); toast('Display order updated.');
+                const body=new FormData();
+                body.set('action',action);
+                button.disabled=true;
+                send(`modules/${m.id}/action/`,body).then(()=>toast('Display order updated.'),problem=>toast(problem.message)).then(()=>{
+                    if (content.querySelector('#learn-list')) curriculum();
+                });
                 break;
             }
             case 'archive':
-                prompt('Archive module?',`<p>${esc(m.title)} will leave the curriculum.</p>`,'Archive',()=>{
-                    m.status='Archived';m.updated=Date.now();
+                prompt('Archive module?',`<p>${esc(m.title)} will leave the curriculum.</p>`,'Archive',async body=>{
+                    body.set('action','archive');
+                    await send(`modules/${m.id}/action/`,body);
                     location.hash='modules';
                     toast('Module archived.');
                 });
                 break;
             case 'add-link': editLink(); break;
             case 'edit-link': editLink(l); break;
-            case 'remove-link': prompt('Remove external link?',`<p>${esc(l.name)}</p>`,'Remove',()=>{
-                state.links=state.links.filter(row=>row!==l);
+            case 'remove-link': prompt('Remove external link?',`<p>${esc(l.name)}</p>`,'Remove',async body=>{
+                await send(`links/${l.id}/delete/`,body);
                 access();toast('Link removed.');
             }); break;
             case 'cancel': dialog.close(); break;
@@ -415,7 +384,10 @@
         document.title=(content.querySelector('h1')?.textContent || root.querySelector('[aria-current=page]').textContent+' · Sandbox')+' | SRE Intern Portal';
         window.scrollTo(0,0);
     }
-    window.addEventListener('hashchange',render);
     window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
-    render();
+    request('data/').then(data=>{
+        state=data;
+        window.addEventListener('hashchange',render);
+        render();
+    }).catch(problem=>{ content.innerHTML=`<p class="muted" role="alert">${esc(problem.message)}</p>`; });
 })();

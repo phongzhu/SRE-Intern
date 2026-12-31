@@ -12,6 +12,7 @@ from django.utils import timezone
 from apps.accounts.roles import INTERN, MENTOR
 from apps.notifications.selectors.inbox import published_announcements
 from apps.tasks.selectors import task_preview
+from apps.wall.selectors import wall_preview
 
 from .permissions import is_portal_admin
 from .selectors import ACTIVITY_SORT_OPTIONS, recent_intern_activity
@@ -31,6 +32,7 @@ def dashboard(request):
         'greeting': greeting,
         'greeting_name': given_names[0] if given_names else user.username,
         'is_portal_admin': is_admin,
+        'wall': wall_preview(),
     }
 
     if not is_admin:
